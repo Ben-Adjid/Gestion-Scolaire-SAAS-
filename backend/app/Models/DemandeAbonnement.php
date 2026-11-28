@@ -19,6 +19,7 @@ class DemandeAbonnement extends Model
         'montant',
         'mode_paiement',
         'reference',
+        'message_client',
         'justificatif_path',
         'statut',
         'traitee_par',

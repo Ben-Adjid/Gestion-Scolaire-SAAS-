@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { renouvellementEtablissementApi } from '../api/endpoints'
 import Alert from '../components/Alert'
-import { Field, Input, Select } from '../components/Field'
+import { Field, Input, Select, Textarea } from '../components/Field'
 import PageHeader from '../components/PageHeader'
 import Spinner from '../components/Spinner'
 import { useToast } from '../components/Toast'
@@ -28,6 +28,7 @@ export default function Abonnement() {
   const [mode, setMode] = useState('')
   const [reference, setReference] = useState('')
   const [justificatif, setJustificatif] = useState(null)
+  const [message, setMessage] = useState('')
   const [chargement, setChargement] = useState(true)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(null)
@@ -64,11 +65,13 @@ export default function Abonnement() {
       formulaire.append('duree_mois', duree)
       formulaire.append('mode_paiement', mode)
       formulaire.append('reference', reference.trim())
-      if (justificatif) formulaire.append('justificatif', justificatif)
+      formulaire.append('justificatif', justificatif)
+      if (message.trim()) formulaire.append('message', message.trim())
       const res = await renouvellementEtablissementApi.creer(formulaire)
       toast.success(res.data.message)
       setReference('')
       setJustificatif(null)
+      setMessage('')
       await chargerDemandes()
     } catch (err) {
       setErreur(err.message)
@@ -150,9 +153,10 @@ export default function Abonnement() {
                   <Field label="Référence de transaction" htmlFor="abonnement-reference" required hint="Référence fournie par Mobile Money ou par la banque.">
                     <Input id="abonnement-reference" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} required />
                   </Field>
-                  <Field label="Justificatif (facultatif)" htmlFor="abonnement-justificatif" hint="PDF, JPG ou PNG — 5 Mo maximum.">
+                  <Field label="Reçu de votre dépôt" htmlFor="abonnement-justificatif" required hint="PDF, JPG ou PNG — 5 Mo maximum. Obligatoire pour vérifier le paiement.">
                     <Input
                       id="abonnement-justificatif"
+                      required
                       type="file"
                       accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                       onChange={(e) => {
@@ -170,8 +174,11 @@ export default function Abonnement() {
                   </Field>
                 </div>
                 {justificatif && <p className="field-hint">Fichier choisi : {justificatif.name}</p>}
+                <Field label="Message pour la plateforme (facultatif)" htmlFor="abonnement-message" hint="Précisez, par exemple, la date et le lieu du dépôt.">
+                  <Textarea id="abonnement-message" rows={3} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} />
+                </Field>
                 <div className="form-actions">
-                  <button type="submit" className="btn btn--primary" disabled={envoi || demandeEnAttente || !mode}>
+                  <button type="submit" className="btn btn--primary" disabled={envoi || demandeEnAttente || !mode || !justificatif}>
                     {envoi ? 'Envoi…' : 'Soumettre le paiement'}
                   </button>
                 </div>

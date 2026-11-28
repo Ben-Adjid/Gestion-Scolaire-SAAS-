@@ -10,6 +10,8 @@ use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -75,7 +77,11 @@ class DemandeAbonnementController extends Controller
             'duree_mois' => 'required|integer|min:1|max:24',
             'mode_paiement' => 'required|in:mobile_money,virement',
             'reference' => 'required|string|max:100',
-            'justificatif' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            // Le reçu de dépôt est obligatoire : sans lui, la plateforme ne peut pas vérifier le paiement.
+            'justificatif' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'message' => 'nullable|string|max:1000',
+        ], [
+            'justificatif.required' => 'Joignez le reçu de votre dépôt (PDF, JPG ou PNG).',
         ]);
 
         $methode = config('paiements.'.$data['mode_paiement']);
@@ -116,6 +122,7 @@ class DemandeAbonnementController extends Controller
                     'montant' => config('plans.plans.'.$data['plan'].'.prix_fcfa') * $data['duree_mois'],
                     'mode_paiement' => $data['mode_paiement'],
                     'reference' => $data['reference'],
+                    'message_client' => filled($data['message'] ?? null) ? trim($data['message']) : null,
                     'justificatif_path' => $path,
                     'statut' => 'en_attente',
                 ]);
@@ -129,6 +136,20 @@ class DemandeAbonnementController extends Controller
 
         AuditLogger::log($request->user(), 'demande_renouvellement_abonnement', 'DemandeAbonnement', $demande->id,
             "Demande {$demande->plan} ({$demande->montant} ".config('paiements.devise').") soumise.");
+
+        // Alerte immédiate des Super Admin, par e-mail. Un échec d'envoi n'annule jamais la demande.
+        try {
+            $destinataires = \App\Models\User::withoutGlobalScopes()
+                ->where('role', 'super_admin')
+                ->whereNotNull('email')
+                ->pluck('email')
+                ->all();
+            if ($destinataires !== []) {
+                Mail::to($destinataires)->queue(new \App\Mail\NouvelleDemandeRenouvellement($demande->load('etablissement')));
+            }
+        } catch (\Throwable $e) {
+            Log::error('Alerte de demande de renouvellement non mise en file.', ['demande_id' => $demande->id, 'erreur' => $e->getMessage()]);
+        }
 
         return response()->json([
             'message' => 'Demande envoyée. L’accès sera réactivé après vérification du paiement.',
@@ -222,6 +243,7 @@ class DemandeAbonnementController extends Controller
             'montant' => $demande->montant,
             'mode_paiement' => $demande->mode_paiement,
             'reference' => $demande->reference,
+            'message_client' => $demande->message_client,
             'statut' => $demande->statut,
             'motif_refus' => $demande->motif_refus,
             'a_justificatif' => (bool) $demande->justificatif_path,

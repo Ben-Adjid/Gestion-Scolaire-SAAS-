@@ -53,9 +53,10 @@ class DemandeAbonnementTest extends TestCase
         $this->getJson('/api/abonnement/options')->assertOk()
             ->assertJsonPath('methodes.0.details.numero', '+221770000000')
             ->assertJsonPath('paiement_en_ligne.disponible', false);
-        $this->postJson('/api/abonnement/demandes', [
+        $this->post('/api/abonnement/demandes', [
             'plan' => 'standard', 'duree_mois' => 1, 'mode_paiement' => 'mobile_money', 'reference' => 'MM-002',
-        ])->assertStatus(409);
+            'justificatif' => UploadedFile::fake()->createWithContent('recu.pdf', '%PDF-1.4 recu'),
+        ], ['Accept' => 'application/json'])->assertStatus(409);
 
         Sanctum::actingAs(User::factory()->create(['role' => 'super_admin', 'etablissement_id' => null]));
         $this->getJson('/api/super-admin/demandes-abonnement')->assertOk()->assertJsonCount(1);
@@ -77,9 +78,10 @@ class DemandeAbonnementTest extends TestCase
         $etablissement = $this->etablissement();
         Sanctum::actingAs(User::factory()->create(['role' => 'admin', 'etablissement_id' => $etablissement->id]));
 
-        $this->postJson('/api/abonnement/demandes', [
+        $this->post('/api/abonnement/demandes', [
             'plan' => 'standard', 'duree_mois' => 1, 'mode_paiement' => 'mobile_money', 'reference' => 'MM-003',
-        ])->assertUnprocessable()->assertJsonPath('code', 'mode_paiement_non_configure');
+            'justificatif' => UploadedFile::fake()->createWithContent('recu.pdf', '%PDF-1.4 recu'),
+        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonPath('code', 'mode_paiement_non_configure');
     }
 
     public function test_un_virement_affiche_les_coordonnees_bancaires_configurees(): void
@@ -97,12 +99,13 @@ class DemandeAbonnementTest extends TestCase
             ->assertJsonPath('methodes.1.details.banque', 'Banque test')
             ->assertJsonPath('methodes.1.details.compte', 'SN001234');
 
-        $this->postJson('/api/abonnement/demandes', [
+        $this->post('/api/abonnement/demandes', [
             'plan' => 'standard',
             'duree_mois' => 1,
             'mode_paiement' => 'virement',
             'reference' => 'BANK-002',
-        ])->assertCreated()->assertJsonPath('demande.montant', 25000);
+            'justificatif' => UploadedFile::fake()->createWithContent('recu.pdf', '%PDF-1.4 recu'),
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('demande.montant', 25000);
     }
 
     public function test_un_non_admin_ne_peut_pas_creer_ou_traiter_une_demande(): void

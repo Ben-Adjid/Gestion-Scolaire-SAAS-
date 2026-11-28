@@ -245,7 +245,10 @@ export function DemandesAbonnementCard() {
                     <td>{d.plan} · {d.duree_mois} mois</td>
                     <td>{Number(d.montant).toLocaleString('fr-FR')} FCFA</td>
                     <td>{d.mode_paiement === 'mobile_money' ? 'Mobile Money' : 'Virement'}</td>
-                    <td>{d.reference}</td>
+                    <td>
+                      {d.reference}
+                      {d.message_client && <><br /><span className="muted">« {d.message_client} »</span></>}
+                    </td>
                     <td>{new Date(d.created_at).toLocaleDateString('fr-FR')}</td>
                     <td>{d.a_justificatif ? <button type="button" className="btn btn--ghost btn--sm" onClick={() => telechargerJustificatif(d)}>Télécharger</button> : '—'}</td>
                     <td>
