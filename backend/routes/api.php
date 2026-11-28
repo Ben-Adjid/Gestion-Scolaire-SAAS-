@@ -355,6 +355,7 @@ Route::middleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_pa
         Route::post('/etablissements/{etablissement}/reinitialiser-admin', [SuperAdminController::class, 'reinitialiserAdmin']);
         Route::get('/paiements-abonnement/{paiement}/recu', [SuperAdminController::class, 'recuAbonnement']);
         Route::post('/etablissements/{etablissement}/renouveler', [SuperAdminController::class, 'renouveler']);
+        Route::post('/etablissements/{etablissement}/activer', [SuperAdminController::class, 'activer']);
         Route::get('/etablissements/{etablissement}/paiements-abonnement', [SuperAdminController::class, 'paiementsAbonnement']);
         Route::get('/demandes-abonnement', [DemandeAbonnementController::class, 'index']);
         Route::get('/demandes-abonnement/{demande}/justificatif', [DemandeAbonnementController::class, 'justificatif']);

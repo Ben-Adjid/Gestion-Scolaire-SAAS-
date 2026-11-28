@@ -12,6 +12,7 @@ import GroupesCard from '../components/GroupesCard'
 import JournalPlateformeCard from '../components/JournalPlateformeCard'
 import FicheEtablissement from '../components/FicheEtablissement'
 import ErreursServeurCard from '../components/ErreursServeurCard'
+import ActiverAbonnement from '../components/ActiverAbonnement'
 
 const PLANS = [
   { value: 'standard',   label: 'Standard',   price: 25000,  color: '#1F5C4A' },
@@ -123,99 +124,6 @@ function badgeSante(score) {
   if (score === undefined || score === null) return <span className="muted">—</span>
   const classe = score > 75 ? 'badge--success' : score > SEUIL_RISQUE ? 'badge--amber' : 'badge--danger'
   return <span className={`badge ${classe}`}>{score} / 100</span>
-}
-
-// Durées proposées pour une prolongation manuelle (paiement reçu hors ligne : espèces, virement direct…).
-const DUREES_PROLONGATION = [
-  { mois: 1, libelle: '+1 mois (30 jours)' },
-  { mois: 3, libelle: '+3 mois' },
-  { mois: 12, libelle: '+1 an' },
-]
-
-const MODES_HORS_LIGNE = [
-  { value: 'especes', label: 'Espèces' },
-  { value: 'virement', label: 'Virement bancaire' },
-  { value: 'mobile_money', label: 'Mobile money' },
-  { value: 'carte', label: 'Carte bancaire' },
-]
-
-// Prolongation manuelle : même circuit qu'un renouvellement (période, paiement et facture).
-function ProlongerAbonnement({ etab, onClose, onDone }) {
-  const toast = useToast()
-  const prix = PLANS.find((p) => p.value === etab.plan)?.price || 0
-  const [duree, setDuree] = useState(1)
-  const [montant, setMontant] = useState(String(prix))
-  const [mode, setMode] = useState('especes')
-  const [reference, setReference] = useState('')
-  const [envoi, setEnvoi] = useState(false)
-  const [erreur, setErreur] = useState(null)
-
-  const choisirDuree = (mois) => {
-    setDuree(mois)
-    setMontant(String(mois * prix))
-  }
-
-  const valider = async (ev) => {
-    ev.preventDefault()
-    setEnvoi(true)
-    setErreur(null)
-    try {
-      const res = await client.post(`/super-admin/etablissements/${etab.id}/renouveler`, {
-        plan: etab.plan,
-        duree_mois: duree,
-        montant: Number(montant),
-        mode_paiement: mode,
-        reference: reference || null,
-      })
-      toast.success(res.data.message)
-      onDone()
-    } catch (err) {
-      setErreur(err.message || 'La prolongation n’a pas pu être enregistrée.')
-    } finally {
-      setEnvoi(false)
-    }
-  }
-
-  return (
-    <Modal
-      open
-      title={`Prolonger : ${etab.nom}`}
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={envoi}>Annuler</button>
-          <button type="submit" form="prolonger-form" className="btn btn--primary" disabled={envoi || Number(montant) < 0}>
-            {envoi ? 'Enregistrement…' : 'Enregistrer la prolongation'}
-          </button>
-        </>
-      }
-    >
-      <form id="prolonger-form" onSubmit={valider}>
-        <p className="muted">
-          Formule {PLANS.find((p) => p.value === etab.plan)?.label || etab.plan}.
-          {etab.abonnement_fin ? ` Échéance actuelle : ${etab.abonnement_fin}.` : ''}
-          {' '}La période s’ajoute à l’échéance actuelle si elle n’est pas dépassée.
-        </p>
-        {erreur && <Alert>{erreur}</Alert>}
-        <Field label="Durée" htmlFor="prolonger-duree">
-          <Select id="prolonger-duree" value={duree} onChange={(e) => choisirDuree(Number(e.target.value))}>
-            {DUREES_PROLONGATION.map((d) => <option key={d.mois} value={d.mois}>{d.libelle}</option>)}
-          </Select>
-        </Field>
-        <Field label="Montant reçu (FCFA)" htmlFor="prolonger-montant" required>
-          <Input id="prolonger-montant" type="number" min="0" value={montant} onChange={(e) => setMontant(e.target.value)} />
-        </Field>
-        <Field label="Mode de paiement" htmlFor="prolonger-mode">
-          <Select id="prolonger-mode" value={mode} onChange={(e) => setMode(e.target.value)}>
-            {MODES_HORS_LIGNE.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-          </Select>
-        </Field>
-        <Field label="Référence (facultatif)" htmlFor="prolonger-reference" hint="Numéro de reçu ou de virement, pour la trace comptable.">
-          <Input id="prolonger-reference" value={reference} onChange={(e) => setReference(e.target.value)} />
-        </Field>
-      </form>
-    </Modal>
-  )
 }
 
 export default function SuperAdmin({ section = 'ecoles' }) {
@@ -590,7 +498,7 @@ export default function SuperAdmin({ section = 'ecoles' }) {
                             <button className="btn btn--ghost btn--sm" onClick={() => renvoyerActivation(etab)}>Renvoyer l’activation</button>
                             <button className="btn btn--ghost btn--sm" onClick={() => reinitialiserMotDePasse(etab)}>Mot de passe</button>
                             <button className="btn btn--ghost btn--sm" onClick={() => openEdit(etab)}>Modifier</button>
-                            <button className="btn btn--ghost btn--sm" onClick={() => setProlongerEtab(etab)}>Prolonger</button>
+                            <button className="btn btn--ghost btn--sm" onClick={() => setProlongerEtab(etab)}>Activer / prolonger</button>
                             {etab.statut_abonnement === 'suspendu' ? (
                               <button className="btn btn--ghost btn--sm" onClick={() => handleReactiver(etab)}>Réactiver</button>
                             ) : (
@@ -613,7 +521,7 @@ export default function SuperAdmin({ section = 'ecoles' }) {
 
       {/* ── Modale création / modification ── */}
       {prolongerEtab && (
-        <ProlongerAbonnement
+        <ActiverAbonnement
           etab={prolongerEtab}
           onClose={() => setProlongerEtab(null)}
           onDone={() => { setProlongerEtab(null); fetchAll() }}

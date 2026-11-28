@@ -7,7 +7,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
-/** E-mail transactionnel de relance avant l'expiration de l'abonnement. */
+/** E-mail transactionnel : relance avant l'échéance (joursAvant > 0), échéance du jour (0) ou retard (négatif). */
 class RelanceAbonnement extends Mailable
 {
     use Queueable, SerializesModels;
@@ -20,7 +20,12 @@ class RelanceAbonnement extends Mailable
 
     public function build(): self
     {
-        return $this->subject("Votre abonnement expire dans {$this->joursAvant} jours")
-            ->html(nl2br(e($this->corps)));
+        $sujet = match (true) {
+            $this->joursAvant > 0 => "Votre abonnement expire dans {$this->joursAvant} jours",
+            $this->joursAvant === 0 => 'Votre abonnement est arrivé à échéance',
+            default => 'Votre abonnement est échu : accès bientôt suspendu',
+        };
+
+        return $this->subject($sujet)->html(nl2br(e($this->corps)));
     }
 }

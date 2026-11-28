@@ -3,12 +3,6 @@
 //   familial      : parent — bleu nuit et ambre, rassurant et chaleureux.
 //   premium       : direction (admin, proviseur) — mode sombre, indigo électrique.
 //   defaut        : autres comptes.
-const THEME_PAR_ROLE = {
-  enseignant: 'concentration',
-  parent: 'familial',
-  admin: 'premium',
-  proviseur: 'premium',
-}
 
 // Le thème visuel est celui de l'établissement (couleur appliquée par EtablissementContext) : tous les comptes
 // d'une même école voient la même interface, et deux écoles diffèrent. Les ambiances par rôle ne sont plus utilisées.

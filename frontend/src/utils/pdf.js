@@ -308,7 +308,7 @@ const MODES_REGLEMENT = {
 
 // Montant lisible : espaces de milliers ordinaires (la police PDF n'affiche pas les espaces fines).
 const sommeFr = (valeur, monnaie) =>
-  `${Math.round(Number(valeur) || 0).toLocaleString('fr-FR').replace(/[  ]/g, ' ')} ${monnaie}`
+  `${Math.round(Number(valeur) || 0).toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')} ${monnaie}`
 
 // Données du reçu, identiques pour le PDF et l'aperçu à l'écran.
 export function construireRecu({ paiement, frais, eleve = {}, etablissement = {} }) {

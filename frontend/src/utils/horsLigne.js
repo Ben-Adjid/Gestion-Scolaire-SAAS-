@@ -70,7 +70,9 @@ export async function synchroniser() {
   const resultat = { envoyes: 0, refuses: [], restants: 0 }
 
   for (let i = 0; i < file.length; i += 1) {
-    const { enregistre_le: _ignore, ...appel } = file[i]
+    // La date locale d'enregistrement ne part pas vers le serveur : il recalcule la sienne.
+    const appel = { ...file[i] }
+    delete appel.enregistre_le
     try {
       await appelsApi.save(appel)
       resultat.envoyes += 1

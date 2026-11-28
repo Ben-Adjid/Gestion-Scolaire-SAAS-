@@ -134,8 +134,9 @@ class FonctionnalitesFormulesTest extends TestCase
 
     public function test_commande_expire_les_abonnements_echus(): void
     {
+        // Échu depuis plus de 3 jours : la période de grâce est terminée, l'accès est suspendu.
         $echu = $this->etablissement('standard');
-        $echu->update(['abonnement_fin' => now()->subDay()]);
+        $echu->update(['abonnement_fin' => now()->subDays(4)]);
         $valide = $this->etablissement('vip');
         $valide->update(['abonnement_fin' => now()->addMonth()]);
 

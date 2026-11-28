@@ -10,7 +10,19 @@ class Etablissement extends Model
 {
     use HasFactory;
 
-    protected $appends = ['plan_label', 'fonctionnalites', 'jours_restants', 'pays_info'];
+    protected $appends = ['plan_label', 'fonctionnalites', 'jours_restants', 'pays_info', 'en_periode_de_grace', 'acces_jusqu_au'];
+
+    /** Vrai pendant la période de grâce (échu, accès encore ouvert). Exposé à l'école pour son bandeau. */
+    public function getEnPeriodeDeGraceAttribute(): bool
+    {
+        return $this->enPeriodeDeGrace();
+    }
+
+    /** Date (AAAA-MM-JJ) jusqu'à laquelle l'école garde l'accès. */
+    public function getAccesJusquAuAttribute(): ?string
+    {
+        return $this->finAcces()?->format('Y-m-d');
+    }
 
     /**
      * Jours avant la fin de l'abonnement (négatif si dépassé, null si pas de date).
@@ -47,6 +59,7 @@ class Etablissement extends Model
         // Champs SaaS
         'plan',
         'statut_abonnement',
+        'abonnement_debut',
         'abonnement_fin',
     ];
 
@@ -56,7 +69,11 @@ class Etablissement extends Model
         'longitude'      => 'float',
         'rayon_pointage' => 'integer',
         'abonnement_fin' => 'date',
+        'abonnement_debut' => 'date',
     ];
+
+    /** Jours de tolérance après la date de fin : l'école reste accessible, puis l'accès est suspendu. */
+    public const DELAI_GRACE_JOURS = 3;
 
 
     // ── Relations ──────────────────────────────────────
@@ -83,11 +100,26 @@ class Etablissement extends Model
 
     // ── Helpers ────────────────────────────────────────
 
-    /** Vérifie si l'abonnement est actif. */
+    /** Vérifie si l'abonnement est actif : jusqu'à la fin de la période de grâce incluse. */
     public function isActif(): bool
     {
         return in_array($this->statut_abonnement, ['actif', 'essai'], true)
-            && (! $this->abonnement_fin || ! $this->abonnement_fin->isBefore(today()));
+            && (! $this->abonnement_fin || ! $this->finAcces()->isBefore(today()));
+    }
+
+    /** Dernier jour où l'école a encore accès : date de fin + délai de grâce. */
+    public function finAcces(): ?\Illuminate\Support\Carbon
+    {
+        return $this->abonnement_fin?->copy()->addDays(self::DELAI_GRACE_JOURS);
+    }
+
+    /** Vrai après la date de fin, pendant la période de grâce : l'école est alertée mais reste accessible. */
+    public function enPeriodeDeGrace(): bool
+    {
+        return in_array($this->statut_abonnement, ['actif', 'essai'], true)
+            && $this->abonnement_fin !== null
+            && $this->abonnement_fin->isBefore(today())
+            && ! $this->finAcces()->isBefore(today());
     }
 
     /** Retourne le libellé du plan. */

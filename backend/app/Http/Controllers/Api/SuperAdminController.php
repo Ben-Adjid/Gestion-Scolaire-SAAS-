@@ -275,6 +275,58 @@ class SuperAdminController extends Controller
         ]);
     }
 
+    /**
+     * Activation manuelle, après un paiement reçu hors ligne (espèces, virement) : le super admin saisit
+     * la date de début, la date de fin et la formule. Pour prolonger, il saisit simplement une date de fin plus tardive.
+     * Le montant, s'il est renseigné, est enregistré comme paiement d'abonnement avec sa période.
+     */
+    public function activer(Request $request, Etablissement $etablissement): JsonResponse
+    {
+        $data = $request->validate([
+            'plan' => ['required', Rule::in(array_keys(config('plans.plans')))],
+            'date_debut' => 'required|date',
+            'date_fin' => 'required|date|after_or_equal:date_debut',
+            'montant' => 'nullable|integer|min:0',
+            'mode_paiement' => 'nullable|in:virement,especes,mobile_money,carte',
+            'reference' => 'nullable|string|max:100',
+        ]);
+
+        $debut = \Illuminate\Support\Carbon::parse($data['date_debut'])->startOfDay();
+        $fin = \Illuminate\Support\Carbon::parse($data['date_fin'])->startOfDay();
+        $ancienneFin = $etablissement->abonnement_fin?->format('d/m/Y');
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $etablissement, $data, $debut, $fin) {
+            $etablissement->update([
+                'plan' => $data['plan'],
+                'statut_abonnement' => 'actif',
+                'abonnement_debut' => $debut->toDateString(),
+                'abonnement_fin' => $fin->toDateString(),
+            ]);
+
+            if (! empty($data['montant'])) {
+                \App\Models\AbonnementPaiement::create([
+                    'etablissement_id' => $etablissement->id,
+                    'plan' => $data['plan'],
+                    'montant' => (int) $data['montant'],
+                    'mode_paiement' => $data['mode_paiement'] ?? 'especes',
+                    'reference' => $data['reference'] ?? null,
+                    'periode_debut' => $debut->toDateString(),
+                    'periode_fin' => $fin->toDateString(),
+                    'enregistre_par' => $request->user()->id,
+                ]);
+            }
+
+            \App\Services\AuditLogger::log($request->user(), 'activation_abonnement', 'etablissements', $etablissement->id,
+                "Abonnement activé du {$debut->format('d/m/Y')} au {$fin->format('d/m/Y')} (ancienne fin : ".($ancienneFin ?? 'aucune').')'
+                .($data['montant'] ?? null ? " — montant {$data['montant']} reçu" : '').'.');
+        });
+
+        return response()->json([
+            'message' => "Abonnement activé du {$debut->format('d/m/Y')} au {$fin->format('d/m/Y')}.",
+            'etablissement' => $this->formatEtablissement($etablissement->fresh()->loadCount(['classes', 'etudiants', 'users'])),
+        ]);
+    }
+
     /** Historique des paiements d'abonnement d'un établissement. */
     public function paiementsAbonnement(Etablissement $etablissement): JsonResponse
     {
@@ -651,7 +703,10 @@ class SuperAdminController extends Controller
             'annee_scolaire'    => $e->annee_scolaire,
             'plan'              => $e->plan ?? 'standard',
             'statut_abonnement' => $e->statut_abonnement ?? 'actif',
+            'abonnement_debut'  => $e->abonnement_debut?->format('Y-m-d'),
             'abonnement_fin'    => $e->abonnement_fin?->format('Y-m-d'),
+            'acces_jusqu_au'    => $e->finAcces()?->format('Y-m-d'),
+            'en_periode_de_grace' => $e->enPeriodeDeGrace(),
             'prefixe_matricule' => $e->prefixe_matricule,
             'devise'            => $e->devise,
             'ministere'         => $e->ministere,
