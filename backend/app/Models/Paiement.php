@@ -12,7 +12,8 @@ class Paiement extends Model
 
     protected $fillable = [
         'frais_scolaire_id', 'etudiant_id', 'montant', 'date_paiement',
-        'mode_paiement', 'reference', 'statut', 'notes', 'recu_url', 'etablissement_id', 'enregistre_par', 'payeur_nom'
+        'mode_paiement', 'reference', 'statut', 'notes', 'recu_url', 'etablissement_id', 'enregistre_par', 'payeur_nom',
+        'numero_recu',
     ];
 
     /** Nom du payeur affiché sur le reçu : celui saisi, sinon le nom du tuteur de l'élève. */

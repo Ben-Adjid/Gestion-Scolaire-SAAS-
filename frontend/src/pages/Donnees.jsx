@@ -170,14 +170,14 @@ export default function Donnees() {
         </div>
       </section>
 
-      <section className="card donnees-carte" style={{ marginTop: 16 }}>
+      <section className="card donnees-carte u-margin-top-16">
         <div className="card-header"><h2>Exporter</h2></div>
         <div className="card-body exports-grille">
           {EXPORTS.map((e) => (
             <div key={e.chemin} className="export-carte">
               <strong>{e.titre}</strong>
               <span>{e.detail}</span>
-              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <div className="u-display-flex u-gap-8 u-margin-top-10">
                 <button type="button" className="btn btn--primary btn--sm" onClick={() => exporter({ ...e, fichier: `${e.fichier}.xlsx`, chemin: `${e.chemin}?format=xlsx` })}>Excel (.xlsx)</button>
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => exporter({ ...e, fichier: `${e.fichier}.csv`, chemin: `${e.chemin}?format=csv` })}>CSV</button>
               </div>

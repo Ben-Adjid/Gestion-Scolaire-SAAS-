@@ -43,10 +43,15 @@ export default function ChangerMotDePasse() {
           <Field label="Mot de passe actuel" htmlFor="actuel" required>
             <Input id="actuel" type="password" value={actuel} onChange={(e) => setActuel(e.target.value)} autoComplete="current-password" autoFocus />
           </Field>
-          <Field label="Nouveau mot de passe" htmlFor="nouveau" required>
+          <Field label="Nouveau mot de passe" htmlFor="nouveau" required hint="Au moins 8 caractères." error={nouveau && nouveau.length < 8 ? 'Il doit contenir au moins 8 caractères.' : undefined}>
             <Input id="nouveau" type="password" value={nouveau} onChange={(e) => setNouveau(e.target.value)} autoComplete="new-password" />
           </Field>
-          <Field label="Confirmer le nouveau mot de passe" htmlFor="confirmation" required>
+          <Field
+            label="Confirmer le nouveau mot de passe"
+            htmlFor="confirmation"
+            required
+            error={confirmation && confirmation !== nouveau ? 'Les deux mots de passe ne correspondent pas.' : undefined}
+          >
             <Input id="confirmation" type="password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} autoComplete="new-password" />
           </Field>
           <button type="submit" className="btn btn--primary btn--block" disabled={envoi || !actuel || nouveau.length < 8 || nouveau !== confirmation}>

@@ -355,7 +355,7 @@ export default function Bulletins() {
             <div className="bulletin-section-title">Matières</div>
             {groupMatieresByDomaine(bulletin.matieres).map((domaine) => (
               <div key={domaine.nom}>
-                <h4 style={{ marginTop: '1.5rem', marginBottom: '0.75rem', fontSize: '0.95rem', fontWeight: '600', color: '#4b5563' }}>
+                <h4 className="u-margin-top-1-5rem u-margin-bottom-0-75rem u-font-size-0-95rem u-font-weight-600 u-color-4b5563">
                   {domaine.nom}
                 </h4>
                 <table className="table bulletin-table bulletin-main-table">

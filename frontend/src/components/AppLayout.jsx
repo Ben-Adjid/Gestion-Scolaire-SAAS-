@@ -1,16 +1,15 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { LogoMarque } from './Logo'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useEtablissement } from '../context/EtablissementContext'
 import { ROLE_LABELS } from '../utils/constants'
-import { aLaFonctionnalite } from '../utils/plans'
 import Assistant from './Assistant'
 import RechercheGlobale from './RechercheGlobale'
 import SynchroHorsLigne from './SynchroHorsLigne'
-import BandeauAbonnement from './BandeauAbonnement'
 import SupportModal from './SupportModal'
 import { appliquerTheme } from '../utils/themes'
+import { aLeRole } from '../utils/roles'
 
 const NAV_SECTIONS = [
   {
@@ -18,11 +17,11 @@ const NAV_SECTIONS = [
     items: [
       { to: '/', label: 'Tableau de bord', icon: 'home', end: true, roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire', 'gestionnaire', 'agent_comptable', 'responsable_it'] },
       { to: '/messages', label: 'Messagerie', icon: 'mail', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire', 'gestionnaire', 'agent_comptable', 'responsable_it'] },
-      { to: '/espace-parent', label: 'Mes enfants', icon: 'student', roles: ['parent'], feature: 'espace_parent' },
-      { to: '/chatboard', label: 'Échanges avec l’administration', icon: 'mail', roles: ['parent'], feature: 'espace_parent' },
-      { to: '/mes-sorties', label: 'Autorisations de sortie', icon: 'clipboard', roles: ['parent'], feature: 'espace_parent' },
-      { to: '/mes-rendez-vous', label: 'Rendez-vous', icon: 'calendar', roles: ['parent'], feature: 'espace_parent' },
-      { to: '/mes-notifications', label: 'Mes notifications', icon: 'settings', roles: ['parent'], feature: 'espace_parent' },
+      { to: '/espace-parent', label: 'Mes enfants', icon: 'student', roles: ['parent'] },
+      { to: '/chatboard', label: 'Échanges avec l’administration', icon: 'mail', roles: ['parent'] },
+      { to: '/mes-sorties', label: 'Autorisations de sortie', icon: 'clipboard', roles: ['parent'] },
+      { to: '/mes-rendez-vous', label: 'Rendez-vous', icon: 'calendar', roles: ['parent'] },
+      { to: '/mes-notifications', label: 'Mes notifications', icon: 'settings', roles: ['parent'] },
     ],
   },
   {
@@ -31,24 +30,24 @@ const NAV_SECTIONS = [
       { to: '/etudiants', label: 'Élèves', icon: 'student', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire', 'gestionnaire', 'agent_comptable'] },
       { to: '/classes', label: 'Classes', icon: 'school', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'secretaire'] },
       { to: '/inscriptions', label: 'Inscriptions', icon: 'clipboard', roles: ['super_admin', 'admin', 'proviseur', 'secretaire'] },
-      { to: '/enseignants', label: 'Enseignants', icon: 'users', roles: ['super_admin', 'admin', 'proviseur', 'censeur'] },
+      { to: '/enseignants', label: 'Enseignants', icon: 'users', roles: ['super_admin', 'admin', 'proviseur'] },
       { to: '/matieres', label: 'Matières', icon: 'book', roles: ['super_admin', 'admin', 'proviseur', 'censeur'] },
-      { to: '/calendrier', label: 'Calendrier scolaire', icon: 'calendar', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire', 'gestionnaire', 'agent_comptable', 'responsable_it', 'parent'], feature: 'calendrier_scolaire' },
-      { to: '/planning-examens', label: 'Planning des examens', icon: 'calendar', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire'], feature: 'planning_examens' },
-      { to: '/actualites', label: 'Fil d’actualité', icon: 'mail', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire', 'gestionnaire', 'agent_comptable', 'responsable_it', 'parent'], feature: 'fil_actualite' },
-      { to: '/cahier-texte', label: 'Cahier de texte', icon: 'book', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'enseignant', 'parent'], feature: 'cahier_texte' },
+      { to: '/calendrier', label: 'Calendrier scolaire', icon: 'calendar', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire', 'gestionnaire', 'agent_comptable', 'responsable_it', 'parent'] },
+      { to: '/planning-examens', label: 'Planning des examens', icon: 'calendar', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire'] },
+      { to: '/actualites', label: 'Fil d’actualité', icon: 'mail', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire', 'gestionnaire', 'agent_comptable', 'responsable_it', 'parent'] },
+      { to: '/cahier-texte', label: 'Cahier de texte', icon: 'book', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'enseignant', 'parent'] },
       { to: '/donnees', label: 'Import & export', icon: 'folder', roles: ['super_admin', 'admin', 'proviseur', 'secretaire'] },
-      { to: '/justifications', label: 'Justifications', icon: 'clipboard', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe'], feature: 'espace_parent' },
-      { to: '/autorisations-sortie', label: 'Sorties signées', icon: 'clipboard', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'secretaire'], feature: 'espace_parent' },
-      { to: '/rendez-vous', label: 'Rendez-vous parents', icon: 'calendar', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'enseignant'], feature: 'espace_parent' },
+      { to: '/justifications', label: 'Justifications', icon: 'clipboard', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe'] },
+      { to: '/autorisations-sortie', label: 'Sorties signées', icon: 'clipboard', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'secretaire'] },
+      { to: '/rendez-vous', label: 'Rendez-vous parents', icon: 'calendar', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'enseignant'] },
     ],
   },
   {
     label: 'Emploi du Temps & Présences',
     items: [
       { to: '/emploi-du-temps', label: 'Emploi du temps', icon: 'calendar', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire'] },
-      { to: '/pointer', label: 'Pointer', icon: 'check', roles: ['enseignant'] },
-      { to: '/appels', label: 'Faire l’appel', icon: 'check', roles: ['enseignant', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'secretaire'] },
+      { to: '/pointer', label: 'Pointer', icon: 'check', roles: ['enseignant'], profilEnseignant: true },
+      { to: '/appels', label: 'Faire l’appel', icon: 'check', roles: ['enseignant', 'admin', 'censeur', 'cpe', 'surveillant'] },
       { to: '/presences', label: 'Présences & Absences', icon: 'check', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'secretaire'] },
       { to: '/presence-enseignants', label: 'Présence des enseignants', icon: 'clock', roles: ['super_admin', 'admin', 'proviseur', 'censeur'] },
     ],
@@ -57,7 +56,7 @@ const NAV_SECTIONS = [
     label: 'Finances',
     items: [
       { to: '/frais-scolaires', label: 'Frais scolaires', icon: 'cash', roles: ['super_admin', 'admin', 'proviseur', 'gestionnaire', 'agent_comptable'] },
-      { to: '/depenses', label: 'Dépenses & résultat', icon: 'cash', roles: ['super_admin', 'admin', 'proviseur', 'gestionnaire', 'agent_comptable'], feature: 'comptabilite_avancee' },
+      { to: '/depenses', label: 'Dépenses & résultat', icon: 'cash', roles: ['super_admin', 'admin', 'proviseur', 'gestionnaire', 'agent_comptable'] },
     ],
   },
   {
@@ -66,9 +65,9 @@ const NAV_SECTIONS = [
       { to: '/notes', label: 'Notes', icon: 'pen', roles: ['super_admin', 'admin', 'proviseur', 'enseignant', 'censeur'] },
       { to: '/bulletins', label: 'Bulletins', icon: 'report', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe'] },
       { to: '/palmares', label: "Tableau d'honneur", icon: 'trophy', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe'] },
-      { to: '/conseil-classe', label: 'Conseil de classe', icon: 'school', roles: ['super_admin', 'admin', 'proviseur', 'censeur'], feature: 'conseil_classe' },
-      { to: '/examens', label: "Classes d'examen", icon: 'exam', roles: ['super_admin', 'admin', 'proviseur', 'censeur'], feature: 'classes_examen' },
-      { to: '/dossiers-examen', label: "Dossiers d'examen", icon: 'folder', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'secretaire'], feature: 'dossiers_examen' },
+      { to: '/conseil-classe', label: 'Conseil de classe', icon: 'school', roles: ['super_admin', 'admin', 'proviseur', 'censeur'] },
+      { to: '/examens', label: "Classes d'examen", icon: 'exam', roles: ['super_admin', 'admin', 'proviseur', 'censeur'] },
+      { to: '/dossiers-examen', label: "Dossiers d'examen", icon: 'folder', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'secretaire'] },
       { to: '/eleves-difficulte', label: 'Élèves en difficulté', icon: 'alert', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe'] },
     ],
   },
@@ -76,27 +75,23 @@ const NAV_SECTIONS = [
     label: 'Administration',
     items: [
       { to: '/utilisateurs', label: 'Utilisateurs', icon: 'users', roles: ['super_admin', 'admin', 'proviseur'] },
-      { to: '/audits', label: "Journal d'audit", icon: 'clock', roles: ['super_admin', 'admin', 'responsable_it'], feature: 'journal_export' },
-      { to: '/analyses', label: 'Analyses avancées', icon: 'report', roles: ['super_admin', 'admin', 'proviseur', 'censeur'], feature: 'analyses_avancees' },
-      { to: '/archives', label: 'Archives annuelles', icon: 'folder', roles: ['super_admin', 'admin'], feature: 'archivage' },
-      { to: '/groupe', label: 'Groupe scolaire', icon: 'school', roles: ['super_admin', 'admin'], feature: 'multi_sites' },
+      { to: '/audits', label: "Journal d'audit", icon: 'clock', roles: ['super_admin', 'admin', 'responsable_it'] },
+      { to: '/analyses', label: 'Analyses avancées', icon: 'report', roles: ['super_admin', 'admin', 'proviseur', 'censeur'] },
+      { to: '/archives', label: 'Archives annuelles', icon: 'folder', roles: ['super_admin', 'admin'] },
       { to: '/securite', label: 'Sécurité du compte', icon: 'settings', roles: ['super_admin', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire', 'gestionnaire', 'agent_comptable', 'responsable_it'] },
-      { to: '/personnalisation', label: 'Personnalisation', icon: 'settings', roles: ['super_admin', 'admin'], feature: 'personnalisation' },
-      { to: '/acces-api', label: 'Accès API', icon: 'settings', roles: ['super_admin', 'admin'], feature: 'api' },
-      { to: '/support', label: 'Support prioritaire', icon: 'mail', roles: ['super_admin', 'admin', 'proviseur'], feature: 'support_prioritaire' },
+      { to: '/personnalisation', label: 'Personnalisation', icon: 'settings', roles: ['super_admin', 'admin'] },
+      { to: '/acces-api', label: 'Accès API', icon: 'settings', roles: ['super_admin', 'admin'] },
+      { to: '/support', label: 'Support prioritaire', icon: 'mail', roles: ['super_admin', 'admin', 'proviseur'], masquerSuperAdmin: true },
       { to: '/parametres', label: 'Règles de gestion', icon: 'settings', roles: ['super_admin', 'admin', 'proviseur'] },
     ],
   },
   {
-    label: 'Plateforme SaaS',
+    label: 'Plateforme',
     items: [
-      { to: '/super-admin', label: 'Écoles', icon: 'school', roles: ['super_admin'], end: true },
-      { to: '/super-admin/abonnements', label: 'Abonnements', icon: 'cash', roles: ['super_admin'] },
-      { to: '/super-admin/groupes', label: 'Groupes scolaires', icon: 'school', roles: ['super_admin'] },
       { to: '/super-admin/annonces', label: 'Annonces', icon: 'mail', roles: ['super_admin'] },
       { to: '/super-admin/support', label: 'Support', icon: 'clipboard', roles: ['super_admin'] },
-      { to: '/super-admin/risque', label: 'Écoles à risque', icon: 'alert', roles: ['super_admin'] },
       { to: '/super-admin/journal', label: 'Journal', icon: 'clock', roles: ['super_admin'] },
+      { to: '/super-admin/sante', label: 'Santé', icon: 'alert', roles: ['super_admin'] },
       { to: '/super-admin/erreurs', label: 'Erreurs serveur', icon: 'alert', roles: ['super_admin'] },
     ],
   },
@@ -243,8 +238,8 @@ export default function AppLayout() {
   const [supportOuvert, setSupportOuvert] = useState(false)
   const [menuOuvert, setMenuOuvert] = useState(false)
 
-  // L'assistant consulte les données de gestion de l'établissement : il n'est pas proposé aux parents ni à la plateforme.
-  const assistantDisponible = !['parent', 'super_admin'].includes(user?.role)
+  // L'assistant consulte les données de gestion de l'établissement : il n'est pas proposé aux parents.
+  const assistantDisponible = user?.role !== 'parent'
 
   // Un seul thème par établissement (couleur de l'école, voir EtablissementContext) : pas d'ambiance par rôle.
   useEffect(() => appliquerTheme(), [])
@@ -261,14 +256,19 @@ export default function AppLayout() {
     .join('')
     .toUpperCase()
 
-  // La plateforme ne voit que son tableau de bord et la gestion des écoles : jamais les pages métier d'une école.
+  // Le super administrateur voit toutes les pages de l'école (union des rôles) et les outils de la plateforme.
   const estSuperAdmin = user?.role === 'super_admin'
   const visibleSections = NAV_SECTIONS
     .map((section) => ({
       ...section,
       items: section.items.filter((item) => {
-        if (estSuperAdmin) return item.to === '/' || section.label === 'Plateforme SaaS'
-        return (!item.roles || item.roles.includes(user?.role)) && aLaFonctionnalite(user, etablissement, item.feature)
+        // Le pointage personnel exige une fiche enseignant : le super administrateur n'en a pas.
+        if (item.profilEnseignant && !user?.enseignant_id) return false
+        // Le support de l'école est tourné vers la plateforme : inutile au super administrateur, qui en est le support.
+        if (item.masquerSuperAdmin && estSuperAdmin) return false
+        // Les pages réservées aux parents (leurs enfants) ne concernent que les comptes parents.
+        if (item.roles?.length === 1 && item.roles[0] === 'parent') return user?.role === 'parent'
+        return !item.roles || aLeRole(user?.role, item.roles)
       }),
     }))
     .filter((section) => section.items.length > 0)
@@ -285,7 +285,7 @@ export default function AppLayout() {
           <div className="brand-texts">
             <span className="brand-text">{etablissement.nom}</span>
             <span className="brand-subtitle">
-              {estSuperAdmin ? 'Plateforme' : etablissement.annee_scolaire ? `Année ${etablissement.annee_scolaire}` : ''}
+              {etablissement.annee_scolaire ? `Année ${etablissement.annee_scolaire}` : ''}
             </span>
           </div>
         </div>
@@ -350,7 +350,7 @@ export default function AppLayout() {
             <span />
             <span /></button>
           <div className="topbar-title">{etablissement.nom}</div>
-          {!['parent', 'super_admin'].includes(user?.role) && <RechercheGlobale />}
+          {user?.role !== 'parent' && <RechercheGlobale />}
           <div className="topbar-actions">
             {assistantDisponible && (
               <button
@@ -401,8 +401,7 @@ export default function AppLayout() {
           </div>
         </header>
         <main className="content">
-          <BandeauAbonnement />
-          {!['parent', 'super_admin'].includes(user?.role) && <SynchroHorsLigne />}
+          {user?.role !== 'parent' && <SynchroHorsLigne />}
           <Outlet />
         </main>
       </div>

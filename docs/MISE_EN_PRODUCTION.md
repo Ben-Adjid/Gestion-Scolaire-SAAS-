@@ -30,6 +30,8 @@ php artisan route:cache
 php artisan migrate --force
 ```
 
+**Migrations à appliquer sur cette version** (`php artisan migrate --force` les exécute toutes, dans l'ordre) : `2026_11_30_000001_recus_et_coordonnees_paiement`, `2026_12_01_000001_frais_inscription_niveaux`, `2026_12_08_000001_retrait_abonnements_et_formules`, `2026_12_09_000001_retrait_groupes_scolaires`, `2026_12_10_000001_pointage_debut_et_fin`, `2026_12_10_000002_pointage_manuel`. Ces fichiers ne sont pas encore dans l'historique Git : les committer avant tout déploiement depuis le dépôt.
+
 ## 2. Secrets à changer
 
 - **Clé Brevo** : elle a été partagée dans une conversation. La révoquer et en créer une nouvelle.
@@ -79,6 +81,9 @@ npm run build        # produit le dossier dist/, à servir en HTTPS
 - [ ] `APP_DEBUG=false` et une page d'erreur inexistante ne révèle rien.
 - [ ] Un mot de passe incorrect 5 fois bloque le compte 15 minutes.
 - [ ] Un élève ne peut pas voir les données d'une autre école (tests automatiques OK).
-- [ ] Le pointage refuse un enseignant hors du rayon de l'école.
+- [ ] Le pointage refuse un enseignant hors du rayon de l'école (`POINTAGE_MODE_TEST=false` vérifié).
+- [ ] Un enseignant ne peut pointer la fin d'un cours qu'après le début de ce même cours.
+- [ ] La relance des frais en retard n'envoie qu'une fois par mois (tester sur une donnée de test, pas sur de vrais parents).
+- [ ] Le journal de sécurité affiche les échecs de connexion (compte responsable IT).
 - [ ] Un e-mail d'activation arrive bien, avec le lien en HTTPS.
 - [ ] La sauvegarde a produit un fichier, et il a été restauré une fois.

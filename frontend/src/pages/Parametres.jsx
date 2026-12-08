@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { etablissementApi, paysApi, reglesApi } from '../api/endpoints'
 import { useAuth } from '../context/AuthContext'
-import { aLaFonctionnalite } from '../utils/plans'
 import PageHeader from '../components/PageHeader'
 import Spinner from '../components/Spinner'
 import Alert from '../components/Alert'
 import { useToast } from '../components/Toast'
 import { useEtablissement } from '../context/EtablissementContext'
-import { Field, Input, Select } from '../components/Field'
+import { Field, Input, Select, Textarea } from '../components/Field'
+import FraisInscriptionNiveaux from '../components/FraisInscriptionNiveaux'
+import { aLeRole } from '../utils/roles'
 
 const FIELDS = [
   { key: 'note_max', label: 'Note maximale (barème)', hint: 'Ex. 20', step: '0.5' },
@@ -36,7 +37,6 @@ export default function Parametres() {
   const { etablissement, setEtablissement } = useEtablissement()
   const { user } = useAuth()
   // Personnalisation des bulletins : formule VIP et plus.
-  const bulletinPersonnalise = aLaFonctionnalite(user, etablissement, 'bulletin_personnalise')
 
   const [form, setForm] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -47,6 +47,8 @@ export default function Parametres() {
   const [savingEtab, setSavingEtab] = useState(false)
   const [logoFile, setLogoFile] = useState(null)
   const [logoPreview, setLogoPreview] = useState(null)
+  const [signatureFile, setSignatureFile] = useState(null)
+  const [signaturePreview, setSignaturePreview] = useState(null)
   const [listePays, setListePays] = useState([])
 
   useEffect(() => {
@@ -63,6 +65,7 @@ export default function Parametres() {
       .then((res) => {
         setEtabForm(res.data)
         if (res.data?.logo_path) setLogoPreview(`/${res.data.logo_path}`)
+        if (res.data?.recu_signature_path) setSignaturePreview(`/${res.data.recu_signature_path}`)
       })
       .catch(() => {})
   }, [])
@@ -126,13 +129,18 @@ export default function Parametres() {
     try {
       const fd = new FormData()
       Object.entries(etabForm || {}).forEach(([key, value]) => {
-        if (value !== null && value !== undefined) fd.append(key, value)
+        if (value === null || value === undefined) return
+        // Les booléens partent en 1 / 0 : le serveur ne reconnaît pas « true » / « false » dans un formulaire.
+        fd.append(key, typeof value === 'boolean' ? (value ? '1' : '0') : value)
       })
       if (logoFile) fd.append('logo', logoFile)
+      if (signatureFile) fd.append('recu_signature', signatureFile)
 
       const res = await etablissementApi.update(fd)
       setEtablissement(res.data.etablissement)
       setLogoFile(null)
+      setSignatureFile(null)
+      setSignaturePreview(res.data.etablissement?.recu_signature_path ? `/${res.data.etablissement.recu_signature_path}` : null)
       setLogoPreview(res.data.etablissement?.logo_path ? `/${res.data.etablissement.logo_path}` : null)
       toast.success("Informations de l'établissement mises à jour.")
     } catch (err) {
@@ -196,7 +204,7 @@ export default function Parametres() {
             </div>
 
             <h3 className="section-subtitle">Position de l'école (pointage des enseignants)</h3>
-            <p className="field-hint" style={{ marginBottom: 12 }}>
+            <p className="field-hint u-margin-bottom-12">
               Sans position, le pointage est bloqué en production. Renseignez-la depuis l'école, avec le bouton ci-dessous.
             </p>
             <div className="form-grid">
@@ -210,14 +218,14 @@ export default function Parametres() {
                 <Input id="etab-rayon" name="rayon_pointage" type="number" min="20" max="1000" value={etabForm?.rayon_pointage ?? 150} onChange={handleEtabChange} />
               </Field>
             </div>
-            <button type="button" className="btn btn--ghost" onClick={utiliserMaPosition} style={{ marginBottom: 16 }}>
+            <button type="button" className="btn btn--ghost u-margin-bottom-16" onClick={utiliserMaPosition}>
               Utiliser ma position actuelle
             </button>
 
-            {bulletinPersonnalise && (
+            {(
               <>
               <h3 className="section-subtitle">Bulletins</h3>
-              <p className="field-hint" style={{ marginBottom: 12 }}>
+              <p className="field-hint u-margin-bottom-12">
                 Ces informations apparaissent sur chaque bulletin imprimé.
               </p>
               <div className="form-grid">
@@ -231,7 +239,7 @@ export default function Parametres() {
               <Field label="Mention de pied de bulletin" htmlFor="bul-mention" hint="Facultatif, 300 caractères maximum">
                 <Input id="bul-mention" name="bulletin_mention" value={etabForm?.bulletin_mention ?? ''} onChange={handleEtabChange} />
               </Field>
-              <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '8px 0 16px' }}>
+              <label className="u-display-flex u-gap-8 u-align-items-center u-margin-8px-0-16px">
                 <input
                   type="checkbox"
                   checked={etabForm?.bulletin_afficher_rang !== false}
@@ -260,6 +268,48 @@ export default function Parametres() {
               </div>
             </Field>
 
+            <h3 className="form-titre-section">Reçus de paiement</h3>
+            <p className="text-muted u-margin-top-0">
+              Ces informations figurent sur chaque reçu PDF envoyé aux parents. La numérotation est propre à votre établissement.
+            </p>
+            <div className="form-grid">
+              <Field label="Préfixe des numéros" htmlFor="recu-prefixe" hint="Lettres et chiffres, 12 maximum. Exemple : LIC → LIC-2026-0001">
+                <Input id="recu-prefixe" name="recu_prefixe" value={etabForm?.recu_prefixe ?? ''} onChange={handleEtabChange} placeholder="REC" maxLength={12} />
+              </Field>
+              <Field label="Signature ou cachet" htmlFor="recu-signature" hint="PNG ou JPG, 1 Mo max. Affiché à la place de la mention « Cachet & signature ».">
+                <div className="logo-upload-row">
+                  <Input
+                    id="recu-signature"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
+                      setSignatureFile(file)
+                      setSignaturePreview(URL.createObjectURL(file))
+                    }}
+                  />
+                  {signaturePreview && <img src={signaturePreview} alt="Signature" className="logo-preview" />}
+                </div>
+              </Field>
+            </div>
+            <label className="u-display-flex u-gap-8 u-align-items-center u-margin-8px-0-16px">
+              <input
+                type="checkbox"
+                checked={etabForm?.recu_afficher_logo !== false}
+                onChange={(e) => setEtabForm((prev) => ({ ...prev, recu_afficher_logo: e.target.checked }))}
+              />
+              Afficher le logo sur les reçus
+            </label>
+            <Field label="Coordonnées bancaires ou mobile money" htmlFor="recu-rib" hint="Affichées au bas du reçu. Une ligne par compte.">
+              <Textarea id="recu-rib" name="recu_rib" rows={3} maxLength={500} value={etabForm?.recu_rib ?? ''} onChange={handleEtabChange} />
+            </Field>
+            <Field label="Mentions du reçu" htmlFor="recu-mentions" hint="Facultatif, par exemple « Paiement non remboursable ».">
+              <Textarea id="recu-mentions" name="recu_mentions" rows={2} maxLength={500} value={etabForm?.recu_mentions ?? ''} onChange={handleEtabChange} />
+            </Field>
+
+            {aLeRole(user?.role, ['admin']) && <FraisInscriptionNiveaux />}
+
             <button type="submit" className="btn btn--primary" disabled={savingEtab}>
               {savingEtab ? 'Enregistrement…' : "Enregistrer l'établissement"}
             </button>
@@ -267,7 +317,7 @@ export default function Parametres() {
         </div>
       </div>
 
-      <div className="dashboard-grid" style={{ marginTop: 20 }}>
+      <div className="dashboard-grid u-margin-top-20">
         <div className="card">
           <div className="card-header">
             <h2>Seuils de calcul</h2>

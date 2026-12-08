@@ -91,20 +91,7 @@ class SecurityTest extends TestCase
             ->assertJsonValidationErrors(['acte_naissance_file']);
     }
 
-    /**
-     * Test that subscription check is enforced
-     */
-    public function test_inactive_establishment_access_denied(): void
-    {
-        $est = \App\Models\Etablissement::factory()->create(['statut_abonnement' => 'suspendu']);
-        $user = User::factory()->create(['etablissement_id' => $est->id, 'role' => 'admin']);
-
-        $this->actingAs($user)
-            ->getJson('/api/dashboard')
-            ->assertStatus(403)
-            ->assertJsonPath('code', 'subscription_inactive');
-    }
-
+    
     /**
      * Test Security Headers are present
      */

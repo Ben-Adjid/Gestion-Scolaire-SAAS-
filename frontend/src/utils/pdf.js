@@ -328,7 +328,8 @@ export function construireRecu({ paiement, frais, eleve = {}, etablissement = {}
   const reste = Math.max(0, Number(frais.reste) || 0)
 
   return {
-    numero: `REC-${anneeRef}-${String(paiement.id).padStart(4, '0')}`,
+    // Numéro propre à l'école attribué à l'encaissement ; anciens paiements : ancien format.
+    numero: paiement.numero_recu || `REC-${anneeRef}-${String(paiement.id).padStart(4, '0')}`,
     dateHeure,
     ecole: {
       nom: etablissement.nom || '',
@@ -337,7 +338,8 @@ export function construireRecu({ paiement, frais, eleve = {}, etablissement = {}
       pays: etablissement.pays_info?.nom || '',
       telephone: etablissement.telephone || '',
       email: etablissement.email || '',
-      anneeScolaire: etablissement.annee_scolaire || annee || '',
+      // Année de l'encaissement (celle du frais), comme sur le PDF du serveur.
+      anneeScolaire: annee || etablissement.annee_scolaire || '',
     },
     payeur: paiement.payeur_affiche || '—',
     eleve: {

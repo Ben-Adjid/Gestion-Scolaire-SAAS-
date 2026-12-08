@@ -23,6 +23,11 @@ class ATraiterController extends Controller
 
         $taches = [
             [
+                'libelle' => 'Débuts de cours sans pointage (aujourd’hui)',
+                'nombre' => \App\Services\Pointages::coursDuJour(now())->where('debut_manquant', true)->count(),
+                'lien' => '/presence-enseignants',
+            ],
+            [
                 'libelle' => 'Absences non justifiées (7 derniers jours)',
                 'nombre' => Absence::whereHas('etudiant', fn ($q) => $q->where('etablissement_id', $etab))
                     ->where('justifie', false)->where('date', '>=', now()->subDays(7)->toDateString())->count(),

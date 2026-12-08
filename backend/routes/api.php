@@ -5,15 +5,18 @@ use App\Http\Controllers\Api\CahierTexteController;
 use App\Http\Controllers\Api\ActualiteController;
 use App\Http\Controllers\Api\ArchiveController;
 use App\Http\Controllers\Api\DepenseController;
-use App\Http\Controllers\Api\DemandeAbonnementController;
 use App\Http\Controllers\Api\CalendrierController;
-use App\Http\Controllers\Api\GroupeScolaireController;
 use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\ExamenPlanningController;
 use App\Http\Controllers\Api\PresenceDuJourController;
 use App\Http\Controllers\Api\ComptabiliteController;
+use App\Http\Controllers\Api\GestionFraisController;
+use App\Http\Controllers\Api\SyntheseNotesController;
+use App\Http\Controllers\Api\AbsencesJourController;
+use App\Http\Controllers\Api\DossiersIncompletsController;
+use App\Http\Controllers\Api\ConnexionsController;
+use App\Http\Controllers\Api\SanteController;
 use App\Http\Controllers\Api\ImportExportController;
-use App\Http\Controllers\Api\PaiementWebhookController;
 use App\Http\Controllers\Api\ApiTokenController;
 use App\Http\Controllers\Api\SupportController;
 use App\Http\Controllers\Api\AuthController;
@@ -62,48 +65,36 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/connexion/telephone/demander', [\App\Http\Controllers\Api\ConnexionTelephoneController::class, 'demander'])
     ->middleware('throttle:5,1')
-    ->withoutMiddleware(['auth:sanctum', 'subscription']);
+    ->withoutMiddleware(['auth:sanctum']);
 Route::post('/connexion/telephone/verifier', [\App\Http\Controllers\Api\ConnexionTelephoneController::class, 'verifier'])
     ->middleware('throttle:10,1')
-    ->withoutMiddleware(['auth:sanctum', 'subscription']);
+    ->withoutMiddleware(['auth:sanctum']);
 Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:5,1')
-    ->withoutMiddleware(['auth:sanctum', 'subscription']);
+    ->withoutMiddleware(['auth:sanctum']);
 
 // Référentiel public des pays pris en charge (aucune donnée personnelle).
 Route::get('/pays', fn () => response()->json(
     collect(config('pays.liste'))->map(fn ($p, $code) => ['code' => $code] + $p)->values()
-))->middleware('throttle:60,1')->withoutMiddleware(['auth:sanctum', 'subscription']);
+))->middleware('throttle:60,1')->withoutMiddleware(['auth:sanctum']);
 
 // Mot de passe oublié : la réponse est identique, que le compte existe ou non.
 Route::post('/mot-de-passe/oublie', [\App\Http\Controllers\Api\MotDePasseController::class, 'oublie'])
     ->middleware('throttle:5,1')
-    ->withoutMiddleware(['auth:sanctum', 'subscription']);
+    ->withoutMiddleware(['auth:sanctum']);
 Route::post('/mot-de-passe/activer', [\App\Http\Controllers\Api\MotDePasseController::class, 'activer'])
     ->middleware('throttle:10,1')
-    ->withoutMiddleware(['auth:sanctum', 'subscription']);
+    ->withoutMiddleware(['auth:sanctum']);
 Route::post('/mot-de-passe/reinitialiser', [\App\Http\Controllers\Api\MotDePasseController::class, 'reinitialiser'])
     ->middleware('throttle:10,1')
-    ->withoutMiddleware(['auth:sanctum', 'subscription']);
+    ->withoutMiddleware(['auth:sanctum']);
 
-// Webhook du prestataire de paiement : pas de session, authentification par signature HMAC.
-Route::post('/webhooks/paiement', [PaiementWebhookController::class, 'recevoir'])
-    ->withoutMiddleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_parents']);
 
-Route::middleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_parents', 'donnees_scolaires', 'mot_de_passe_a_jour'])->group(function () {
+Route::middleware(['auth:sanctum', 'enforce_tenant', 'reserve_parents', 'mot_de_passe_a_jour'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/recherche', [\App\Http\Controllers\Api\RechercheController::class, 'index']);
     Route::post('/mot-de-passe/changer', [\App\Http\Controllers\Api\MotDePasseController::class, 'changer']);
     Route::post('/logout', [AuthController::class, 'logout']);
-
-    Route::prefix('abonnement')
-        ->middleware('role:admin')
-        ->withoutMiddleware(['subscription', 'enforce_tenant'])
-        ->group(function () {
-            Route::get('/options', [DemandeAbonnementController::class, 'options']);
-            Route::get('/demandes', [DemandeAbonnementController::class, 'mesDemandes']);
-            Route::post('/demandes', [DemandeAbonnementController::class, 'creer'])->middleware('throttle:10,1');
-        });
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
     Route::get('/palmares', [PalmaresController::class, 'index']);
@@ -112,8 +103,10 @@ Route::middleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_pa
     Route::put('/regles', [RegleController::class, 'update']);
     Route::get('/etablissement', [EtablissementController::class, 'show']);
     Route::post('/etablissement', [EtablissementController::class, 'update']);
+    Route::put('/etablissement/frais-inscription', [EtablissementController::class, 'fraisInscription'])->middleware('role:admin');
 
     Route::get('/absences/stats', [AbsenceController::class, 'stats']);
+    Route::get('/absences/export-jour', [AbsencesJourController::class, 'exporter']);
     Route::apiResource('absences', AbsenceController::class);
 
     Route::get('/absences-enseignants/stats', [AbsenceEnseignantController::class, 'stats']);
@@ -129,11 +122,13 @@ Route::middleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_pa
     Route::post('/convocations', [ConvocationController::class, 'store']);
     Route::delete('/convocations/{convocation}', [ConvocationController::class, 'destroy']);
 
-    // Pointage des enseignants : formule VIP et plus.
-    Route::middleware('plan:pointage_enseignants')->group(function () {
+    // Pointage des enseignants.
+    Route::middleware([])->group(function () {
         Route::get('/pointages/stats', [PointageController::class, 'stats']);
         Route::get('/pointages/aujourdhui', [PointageController::class, 'aujourdhui']);
         Route::get('/pointages', [PointageController::class, 'index']);
+        Route::get('/pointages/par-cours', [PointageController::class, 'parCours']);
+        Route::post('/pointages/manuel', [PointageController::class, 'manuel']);
         Route::post('/pointages', [PointageController::class, 'store']);
     });
 
@@ -145,29 +140,34 @@ Route::middleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_pa
     Route::get('/messages/inbox', [MessageController::class, 'inbox']);
     Route::get('/messages/sent', [MessageController::class, 'sent']);
 
+    Route::get('/frais-scolaires/rapprochement', [GestionFraisController::class, 'rapprochement'])
+        ->middleware('role:admin,proviseur,gestionnaire,agent_comptable');
+    Route::post('/frais-scolaires/relancer', [GestionFraisController::class, 'relancer'])
+        ->middleware('role:admin');
     Route::get('/frais-scolaires/stats', [FraisScolaireController::class, 'stats']);
     Route::post('/frais-scolaires/bulk', [FraisScolaireController::class, 'bulkInit']);
-    Route::get('/frais-scolaires/export', [FraisScolaireController::class, 'export'])->middleware('plan:export_comptable');
-    Route::get('/frais-scolaires/relances', [ConformiteController::class, 'relances'])->middleware('plan:relances');
+    Route::get('/frais-scolaires/export', [FraisScolaireController::class, 'export']);
+    Route::get('/frais-scolaires/relances', [ConformiteController::class, 'relances']);
     Route::post('/frais-scolaires/{frais}/relancer', [ConformiteController::class, 'relancerIndividuellement'])
-        ->middleware('plan:relances');
-    Route::get('/etudiants/{etudiant}/export-rgpd', [ConformiteController::class, 'exportEleve'])->middleware('plan:rgpd');
-    Route::get('/paiements/{paiement}/recu', [FraisScolaireController::class, 'recu'])->middleware('plan:recus');
+        ;
+    Route::get('/etudiants/{etudiant}/export-rgpd', [ConformiteController::class, 'exportEleve']);
+    Route::get('/paiements/{paiement}/recu', [FraisScolaireController::class, 'recu']);
     Route::get('/frais-scolaires/{frais}/paiements', [FraisScolaireController::class, 'paiements']);
     Route::post('/frais-scolaires/{frais}/paiements', [FraisScolaireController::class, 'addPaiement']);
     Route::apiResource('frais-scolaires', FraisScolaireController::class)->parameters(['frais-scolaires' => 'frais']);
     Route::get('/eleves-difficulte', [SuiviController::class, 'enDifficulte']);
     Route::get('/etudiants/{etudiant}/suivi', [SuiviController::class, 'fiche'])
-        ->middleware(['plan:fiche_suivi', 'role:admin,proviseur,censeur,cpe']);
-    Route::get('/examens', [ExamenController::class, 'index'])->middleware('plan:classes_examen');
-    Route::get('/dossiers-examen', [DossierExamenController::class, 'index'])->middleware('plan:dossiers_examen');
+        ->middleware(['role:admin,proviseur,censeur,cpe']);
+    Route::get('/examens', [ExamenController::class, 'index']);
+    Route::get('/dossiers-examen', [DossierExamenController::class, 'index']);
     Route::get('/dossiers-examen/{etudiant}/fichiers/{type}', [DossierExamenController::class, 'fichier'])
-        ->middleware(['plan:dossiers_examen', 'role:admin,proviseur,censeur,cpe,secretaire']);
-    Route::post('/dossiers-examen/{etudiant}', [DossierExamenController::class, 'store'])->middleware('plan:dossiers_examen');
-    Route::get('/audits', [AuditController::class, 'index'])->middleware('plan:journal_export');
-    Route::get('/analyses', [AnalyseController::class, 'index'])->middleware(['role:admin,proviseur,censeur', 'plan:analyses_avancees']);
+        ->middleware(['role:admin,proviseur,censeur,cpe,secretaire']);
+    Route::post('/dossiers-examen/{etudiant}', [DossierExamenController::class, 'store']);
+    Route::get('/audits', [AuditController::class, 'index']);
+    Route::get('/securite/connexions', [ConnexionsController::class, 'index']);
+    Route::get('/analyses', [AnalyseController::class, 'index'])->middleware(['role:admin,proviseur,censeur']);
     Route::get('/comptabilite/synthese', [ComptabiliteController::class, 'synthese'])
-        ->middleware(['plan:comptabilite_avancee', 'perm_or_role:comptabilite.voir,admin,proviseur,gestionnaire,agent_comptable']);
+        ->middleware(['perm_or_role:comptabilite.voir,admin,proviseur,gestionnaire,agent_comptable']);
 
     // Données : import CSV des élèves et exports (CSV compatible Excel).
     Route::get('/import/etudiants/modele', [ImportExportController::class, 'modeleEleves'])
@@ -181,32 +181,29 @@ Route::middleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_pa
     Route::get('/permissions', [UserController::class, 'catalogue']);
 
     // Calendrier scolaire (Standard) : lecture pour tous, saisie pour la direction.
-    Route::get('/calendrier', [CalendrierController::class, 'index'])->middleware('plan:calendrier_scolaire');
+    Route::get('/calendrier', [CalendrierController::class, 'index']);
     Route::post('/calendrier', [CalendrierController::class, 'store'])
-        ->middleware(['plan:calendrier_scolaire', 'role:admin,proviseur']);
+        ->middleware(['role:admin,proviseur']);
     Route::delete('/calendrier/{evenement}', [CalendrierController::class, 'destroy'])
-        ->middleware(['plan:calendrier_scolaire', 'role:admin,proviseur']);
+        ->middleware(['role:admin,proviseur']);
 
     // Archives annuelles scellées (Entreprise) : création, consultation, vérification. Aucune modification.
-    Route::get('/archives', [ArchiveController::class, 'index'])->middleware(['plan:archivage', 'role:admin']);
-    Route::post('/archives', [ArchiveController::class, 'store'])->middleware(['plan:archivage', 'role:admin']);
-    Route::get('/archives/{archive}', [ArchiveController::class, 'show'])->middleware(['plan:archivage', 'role:admin']);
-    Route::get('/archives/{archive}/verifier', [ArchiveController::class, 'verifier'])->middleware(['plan:archivage', 'role:admin']);
+    Route::get('/archives', [ArchiveController::class, 'index'])->middleware(['role:admin']);
+    Route::post('/archives', [ArchiveController::class, 'store'])->middleware(['role:admin']);
+    Route::get('/archives/{archive}', [ArchiveController::class, 'show'])->middleware(['role:admin']);
+    Route::get('/archives/{archive}/verifier', [ArchiveController::class, 'verifier'])->middleware(['role:admin']);
 
     // Dépenses (Entreprise) : salaires, fournitures, maintenance, transport.
     Route::get('/depenses/export', [DepenseController::class, 'export'])
-        ->middleware(['plan:comptabilite_avancee', 'role:admin,proviseur,gestionnaire,agent_comptable']);
+        ->middleware(['role:admin,proviseur,gestionnaire,agent_comptable']);
     Route::get('/comptabilite/export', [ComptabiliteController::class, 'export'])
-        ->middleware(['plan:comptabilite_avancee', 'perm_or_role:comptabilite.voir,admin,proviseur,gestionnaire,agent_comptable']);
+        ->middleware(['perm_or_role:comptabilite.voir,admin,proviseur,gestionnaire,agent_comptable']);
     Route::get('/depenses', [DepenseController::class, 'index'])
-        ->middleware(['plan:comptabilite_avancee', 'role:admin,proviseur,gestionnaire,agent_comptable']);
+        ->middleware(['role:admin,proviseur,gestionnaire,agent_comptable']);
     Route::post('/depenses', [DepenseController::class, 'store'])
-        ->middleware(['plan:comptabilite_avancee', 'role:admin,proviseur,gestionnaire,agent_comptable']);
+        ->middleware(['role:admin,proviseur,gestionnaire,agent_comptable']);
     Route::delete('/depenses/{depense}', [DepenseController::class, 'destroy'])
-        ->middleware(['plan:comptabilite_avancee', 'role:admin,proviseur,gestionnaire,agent_comptable']);
-
-    // Multi-sites (Entreprise) : synthèse consolidée du groupe, par un administrateur d'un site du groupe.
-    Route::get('/groupe/synthese', [GroupeScolaireController::class, 'synthese'])->middleware('role:admin');
+        ->middleware(['role:admin,proviseur,gestionnaire,agent_comptable']);
 
     // Double authentification du compte connecté.
     Route::get('/2fa/statut', [TwoFactorController::class, 'statut']);
@@ -216,40 +213,40 @@ Route::middleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_pa
 
     // Présence du jour en temps réel (VIP) : direction et vie scolaire.
     Route::get('/presence-du-jour', [PresenceDuJourController::class, 'index'])
-        ->middleware(['plan:presence_temps_reel', 'role:admin,proviseur,censeur,cpe,secretaire']);
+        ->middleware(['role:admin,proviseur,censeur,cpe,secretaire']);
 
     // Planning des examens (VIP) : consultation pour l'équipe, saisie pour la direction.
     Route::get('/planning-examens', [ExamenPlanningController::class, 'index'])
-        ->middleware(['plan:planning_examens', 'role:admin,proviseur,censeur,cpe,surveillant,enseignant,secretaire']);
+        ->middleware(['role:admin,proviseur,censeur,cpe,surveillant,enseignant,secretaire']);
     Route::post('/planning-examens', [ExamenPlanningController::class, 'store'])
-        ->middleware(['plan:planning_examens', 'role:admin,proviseur,censeur']);
+        ->middleware(['role:admin,proviseur,censeur']);
     Route::delete('/planning-examens/{epreuve}', [ExamenPlanningController::class, 'destroy'])
-        ->middleware(['plan:planning_examens', 'role:admin,proviseur,censeur']);
+        ->middleware(['role:admin,proviseur,censeur']);
 
     // Fil d'actualité (VIP) : lecture pour tous les comptes de l'établissement, publication pour la direction.
-    Route::get('/actualites', [ActualiteController::class, 'index'])->middleware('plan:fil_actualite');
+    Route::get('/actualites', [ActualiteController::class, 'index']);
     Route::post('/actualites', [ActualiteController::class, 'store'])
-        ->middleware(['plan:fil_actualite', 'role:admin,proviseur']);
+        ->middleware(['role:admin,proviseur']);
     Route::delete('/actualites/{actualite}', [ActualiteController::class, 'destroy'])
-        ->middleware(['plan:fil_actualite', 'role:admin,proviseur']);
+        ->middleware(['role:admin,proviseur']);
 
     // Cahier de texte : enseignants (saisie), direction et parents (consultation).
     Route::get('/cahier-texte', [CahierTexteController::class, 'index'])
-        ->middleware(['plan:cahier_texte', 'role:enseignant,admin,proviseur,censeur,parent']);
+        ->middleware(['role:enseignant,admin,proviseur,censeur,parent']);
     Route::post('/cahier-texte', [CahierTexteController::class, 'store'])
-        ->middleware(['plan:cahier_texte', 'role:enseignant']);
+        ->middleware(['role:enseignant']);
     Route::put('/cahier-texte/{cahier}', [CahierTexteController::class, 'update'])
-        ->middleware(['plan:cahier_texte', 'role:enseignant']);
+        ->middleware(['role:enseignant']);
     Route::delete('/cahier-texte/{cahier}', [CahierTexteController::class, 'destroy'])
-        ->middleware(['plan:cahier_texte', 'role:enseignant']);
+        ->middleware(['role:enseignant']);
 
     // Formule Entreprise : clés API et support prioritaire.
-    Route::middleware('plan:api')->prefix('api-tokens')->group(function () {
+    Route::prefix('api-tokens')->group(function () {
         Route::get('/', [ApiTokenController::class, 'index']);
         Route::post('/', [ApiTokenController::class, 'store']);
         Route::delete('/{id}', [ApiTokenController::class, 'destroy']);
     });
-    Route::middleware('plan:support_prioritaire')->prefix('support')->group(function () {
+    Route::prefix('support')->group(function () {
         Route::get('/', [SupportController::class, 'index']);
         Route::post('/', [SupportController::class, 'store']);
     });
@@ -260,7 +257,7 @@ Route::middleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_pa
     // Le parent choisit de recevoir ou non ses reçus de paiement par e-mail.
     Route::put('/parent/recu-email', [\App\Http\Controllers\Api\PreferenceRecuController::class, 'enregistrer'])->middleware('role:parent');
 
-    Route::prefix('parent')->middleware('plan:espace_parent')->group(function () {
+    Route::prefix('parent')->group(function () {
         Route::get('/enfants', [ParentController::class, 'enfants']);
         Route::get('/enfants/{etudiant}/resume', [ParentController::class, 'resume']);
         Route::post('/enfants/{etudiant}/absences/{absence}/justifier', [ParentController::class, 'justifier']);
@@ -275,39 +272,39 @@ Route::middleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_pa
     });
 
     // Rendez-vous parents-professeurs.
-    Route::prefix('parent')->middleware('plan:espace_parent')->group(function () {
+    Route::prefix('parent')->group(function () {
         Route::get('/rendez-vous', [\App\Http\Controllers\Api\RendezVousController::class, 'mesRendezVous']);
         Route::get('/enfants/{etudiant}/enseignants', [\App\Http\Controllers\Api\RendezVousController::class, 'enseignantsDeLEnfant']);
         Route::post('/enfants/{etudiant}/rendez-vous', [\App\Http\Controllers\Api\RendezVousController::class, 'demander'])->middleware('throttle:20,1');
         Route::post('/rendez-vous/{rendezVous}/annuler', [\App\Http\Controllers\Api\RendezVousController::class, 'annuler'])->whereNumber('rendezVous');
     });
-    Route::prefix('rendez-vous')->middleware('plan:espace_parent')->group(function () {
+    Route::prefix('rendez-vous')->group(function () {
         Route::get('/', [\App\Http\Controllers\Api\RendezVousController::class, 'index']);
         Route::post('/{rendezVous}/confirmer', [\App\Http\Controllers\Api\RendezVousController::class, 'confirmer'])->whereNumber('rendezVous');
         Route::post('/{rendezVous}/refuser', [\App\Http\Controllers\Api\RendezVousController::class, 'refuser'])->whereNumber('rendezVous');
     });
-    Route::prefix('autorisations-sortie')->middleware('plan:espace_parent')->group(function () {
+    Route::prefix('autorisations-sortie')->group(function () {
         Route::get('/', [\App\Http\Controllers\Api\AutorisationSortieController::class, 'index']);
         Route::post('/{autorisation}/decision', [\App\Http\Controllers\Api\AutorisationSortieController::class, 'decider'])->whereNumber('autorisation');
         Route::post('/{autorisation}/sortie', [\App\Http\Controllers\Api\AutorisationSortieController::class, 'marquerSortie'])->whereNumber('autorisation');
         Route::get('/{autorisation}/document', [\App\Http\Controllers\Api\AutorisationSortieController::class, 'document'])->whereNumber('autorisation');
     });
     // Compte parent d'un élève déjà inscrit : création ou rattachement (frères et sœurs).
-    Route::get('/etudiants/{etudiant}/parents', [EtudiantController::class, 'parents'])->middleware(['plan:espace_parent', 'role:admin,proviseur,secretaire']);
-    Route::post('/etudiants/{etudiant}/compte-parent', [EtudiantController::class, 'compteParent'])->middleware(['plan:espace_parent', 'role:admin,proviseur,secretaire']);
+    Route::get('/etudiants/{etudiant}/parents', [EtudiantController::class, 'parents'])->middleware(['role:admin,proviseur,secretaire']);
+    Route::post('/etudiants/{etudiant}/compte-parent', [EtudiantController::class, 'compteParent'])->middleware(['role:admin,proviseur,secretaire']);
     Route::post('/etudiants/{etudiant}/parents/{parent}', [ParentController::class, 'lier'])->middleware('role:admin,secretaire');
     Route::delete('/etudiants/{etudiant}/parents/{parent}', [ParentController::class, 'delier'])->middleware('role:admin,secretaire');
     Route::get('/justifications', [JustificationController::class, 'index']);
     Route::post('/justifications/{justification}/decision', [JustificationController::class, 'decider']);
 
     Route::get('/a-traiter', [\App\Http\Controllers\Api\ATraiterController::class, 'index'])->middleware('role:admin,proviseur,censeur,cpe');
-    Route::get('/alertes', [DashboardController::class, 'alerts'])->middleware(['role:admin,proviseur,censeur,cpe', 'plan:alertes']);
-    Route::post('/alertes/{alert}/verifier', [DashboardController::class, 'acknowledgeAlert'])->middleware(['role:admin,proviseur,censeur,cpe', 'plan:alertes']);
+    Route::get('/alertes', [DashboardController::class, 'alerts'])->middleware(['role:admin,proviseur,censeur,cpe']);
+    Route::post('/alertes/{alert}/verifier', [DashboardController::class, 'acknowledgeAlert'])->middleware(['role:admin,proviseur,censeur,cpe']);
 
-    Route::get('/classes/{classe}/conseil', [ConseilClasseController::class, 'prepare'])->middleware('plan:conseil_classe');
-    Route::get('/classes/{classe}/conseils', [ConseilClasseController::class, 'index'])->middleware('plan:conseil_classe');
-    Route::post('/classes/{classe}/conseils', [ConseilClasseController::class, 'store'])->middleware('plan:conseil_classe');
-    Route::get('/classes/{classe}/conseils/{conseil}', [ConseilClasseController::class, 'show'])->middleware('plan:conseil_classe');
+    Route::get('/classes/{classe}/conseil', [ConseilClasseController::class, 'prepare']);
+    Route::get('/classes/{classe}/conseils', [ConseilClasseController::class, 'index']);
+    Route::post('/classes/{classe}/conseils', [ConseilClasseController::class, 'store']);
+    Route::get('/classes/{classe}/conseils/{conseil}', [ConseilClasseController::class, 'show']);
     Route::apiResource('emploi-du-temps', EmploiDuTempsController::class)->except(['index', 'show'])->parameters(['emploi-du-temps' => 'emploiDuTemps']);
 
     Route::apiResource('classes', ClasseController::class)->parameters(['classes' => 'classe']);
@@ -315,9 +312,12 @@ Route::middleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_pa
     Route::get('/etudiants/doublons', [EtudiantController::class, 'doublons'])
         ->middleware('role:admin,proviseur,censeur,secretaire');
     Route::get('/etudiants/lookup', [EtudiantController::class, 'lookup']);
+    Route::get('/etudiants/dossiers-incomplets', [DossiersIncompletsController::class, 'index'])
+        ->middleware('role:admin,proviseur,censeur,secretaire');
     Route::apiResource('etudiants', EtudiantController::class);
     Route::apiResource('matieres', MatiereController::class);
     Route::apiResource('inscriptions', InscriptionController::class);
+    Route::get('/notes/synthese', [SyntheseNotesController::class, 'index']);
     Route::apiResource('notes', NoteController::class);
     Route::apiResource('users', UserController::class);
 
@@ -328,39 +328,13 @@ Route::middleware(['auth:sanctum', 'subscription', 'enforce_tenant', 'reserve_pa
     Route::get('/etudiants/{etudiant}/dossier/fichiers/{type}', [DossierInscriptionController::class, 'fichier']);
     Route::post('/etudiants/{etudiant}/dossier', [DossierInscriptionController::class, 'update']);
 
-    // ── Routes Super Admin (SaaS) ──────────────────────────────────
+    // ── Outils de la plateforme (super administrateur) ─────────────
     Route::middleware('role:super_admin')->prefix('super-admin')->group(function () {
-        Route::get('/dashboard', [SuperAdminController::class, 'dashboard']);
+        Route::get('/sante', [SanteController::class, 'index']);
         Route::get('/journal', [SuperAdminController::class, 'journal']);
         Route::get('/erreurs', [SuperAdminController::class, 'erreurs']);
         Route::delete('/erreurs/{erreur}', [SuperAdminController::class, 'resoudreErreur'])->whereNumber('erreur');
-        Route::get('/etablissements/export', [SuperAdminController::class, 'exporterEtablissements']);
         Route::post('/annonces', [SuperAdminController::class, 'annoncer']);
-        Route::get('/etablissements', [SuperAdminController::class, 'indexEtablissements']);
-        Route::post('/etablissements', [SuperAdminController::class, 'storeEtablissement']);
-        Route::get('/etablissements/{etablissement}', [SuperAdminController::class, 'showEtablissement']);
-        Route::put('/etablissements/{etablissement}', [SuperAdminController::class, 'updateEtablissement']);
-        Route::delete('/etablissements/{etablissement}', [SuperAdminController::class, 'destroyEtablissement']);
-        Route::post('/etablissements/{etablissement}/suspendre', [SuperAdminController::class, 'suspendreEtablissement']);
-        Route::post('/etablissements/{etablissement}/reactiver', [SuperAdminController::class, 'reactiverEtablissement']);
-        Route::get('/groupes', [GroupeScolaireController::class, 'index']);
-        Route::post('/groupes', [GroupeScolaireController::class, 'store']);
-        Route::put('/groupes/{groupe}', [GroupeScolaireController::class, 'update']);
-        Route::delete('/groupes/{groupe}', [GroupeScolaireController::class, 'destroy']);
-        Route::post('/etablissements/{etablissement}/groupe', [GroupeScolaireController::class, 'lier']);
-        Route::post('/etablissements/{etablissement}/relancer', [SuperAdminController::class, 'relancer']);
-        Route::post('/etablissements/{etablissement}/renvoyer-activation', [SuperAdminController::class, 'renvoyerActivation']);
-        Route::post('/etablissements/{etablissement}/essai', [SuperAdminController::class, 'demarrerEssai']);
-        Route::get('/paiements-abonnement/{paiement}/facture', [SuperAdminController::class, 'factureAbonnement']);
-        Route::post('/etablissements/{etablissement}/reinitialiser-admin', [SuperAdminController::class, 'reinitialiserAdmin']);
-        Route::get('/paiements-abonnement/{paiement}/recu', [SuperAdminController::class, 'recuAbonnement']);
-        Route::post('/etablissements/{etablissement}/renouveler', [SuperAdminController::class, 'renouveler']);
-        Route::post('/etablissements/{etablissement}/activer', [SuperAdminController::class, 'activer']);
-        Route::get('/etablissements/{etablissement}/paiements-abonnement', [SuperAdminController::class, 'paiementsAbonnement']);
-        Route::get('/demandes-abonnement', [DemandeAbonnementController::class, 'index']);
-        Route::get('/demandes-abonnement/{demande}/justificatif', [DemandeAbonnementController::class, 'justificatif']);
-        Route::post('/demandes-abonnement/{demande}/approuver', [DemandeAbonnementController::class, 'approuver']);
-        Route::post('/demandes-abonnement/{demande}/refuser', [DemandeAbonnementController::class, 'refuser']);
         Route::get('/support', [SuperAdminController::class, 'supportIndex']);
         Route::post('/support/{demande}', [SuperAdminController::class, 'supportRepondre']);
     });

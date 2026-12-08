@@ -53,7 +53,7 @@ export default function Reinitialiser() {
         {succes ? (
           <>
             <Alert>{succes}</Alert>
-            <p className="login-demo" style={{ marginTop: 16 }}><Link to="/login">Se connecter</Link></p>
+            <p className="login-demo u-margin-top-16"><Link to="/login">Se connecter</Link></p>
           </>
         ) : (
           !incomplet && (

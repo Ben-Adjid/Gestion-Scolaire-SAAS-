@@ -25,7 +25,7 @@ class ResumeHebdomadaire extends Command
         $periode = $debut->format('d/m/Y').' au '.now()->subDay()->format('d/m/Y');
         $envoyes = 0;
 
-        Etablissement::where('statut_abonnement', 'actif')->get()->each(function (Etablissement $etab) use ($debut, $periode, &$envoyes) {
+        Etablissement::all()->each(function (Etablissement $etab) use ($debut, $periode, &$envoyes) {
             $destinataires = User::withoutGlobalScopes()
                 ->where('etablissement_id', $etab->id)
                 ->whereIn('role', ['admin', 'proviseur'])

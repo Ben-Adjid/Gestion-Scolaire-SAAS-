@@ -1,4 +1,4 @@
-import axios from 'axios'
+﻿import axios from 'axios'
 
 const client = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -36,12 +36,6 @@ client.interceptors.response.use(
       const pagePublique = ['/accueil', '/login'].includes(window.location.pathname)
       if (sessionActive && !pagePublique) {
         window.location.assign('/login')
-      }
-    }
-    // Abonnement expiré ou suspendu : on envoie l'utilisateur vers la page de blocage.
-    if (error.response?.status === 403 && error.response?.data?.code === 'subscription_inactive') {
-      if (window.location.pathname !== '/abonnement-suspendu') {
-        window.location.assign('/abonnement-suspendu')
       }
     }
     return Promise.reject(normalizeError(error))

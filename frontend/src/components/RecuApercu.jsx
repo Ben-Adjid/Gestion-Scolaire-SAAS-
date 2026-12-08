@@ -2,7 +2,8 @@ import { useState } from 'react'
 import Modal from './Modal'
 import Spinner from './Spinner'
 import { useToast } from './Toast'
-import { construireRecu, downloadRecuPdf } from '../utils/pdf'
+import { construireRecu } from '../utils/pdf'
+import { exportApi, telecharger } from '../api/endpoints'
 
 // Aperçu du reçu à l'écran : mêmes données que le PDF, avec téléchargement et impression directe.
 export default function RecuApercu({ recu, onClose }) {
@@ -19,7 +20,9 @@ export default function RecuApercu({ recu, onClose }) {
   const telecharger = async () => {
     setEnCours(true)
     try {
-      await downloadRecuPdf({ paiement, frais, eleve, etablissement, filename: `${r.numero}.pdf` })
+      // Le PDF est celui du serveur : identique au reçu envoyé par e-mail.
+      const res = await exportApi.recu(paiement.id)
+      telecharger(res.data, `${r.numero}.pdf`)
     } catch {
       toast.error('Le reçu n’a pas pu être généré. Réessayez.')
     } finally {

@@ -17,7 +17,7 @@ const LIENS = [
 export const parentAEnvoyer = (parent) => (parent?.nom?.trim() ? parent : undefined)
 
 /**
- * Champs « parent / responsable » d'une inscription (formules avec l'espace parent).
+ * Champs « parent / responsable » d'une inscription (espace parent).
  * Un parent déjà connu (même e-mail ou même téléphone) est relié au lieu d'être recréé.
  */
 export function ChampsParent({ valeur, onChange, erreurs = {}, parentsLies = [] }) {
@@ -37,7 +37,7 @@ export function ChampsParent({ valeur, onChange, erreurs = {}, parentsLies = [] 
           <small>Le parent garde son compte et voit la nouvelle année. Remplissez les champs seulement pour ajouter un autre responsable.</small>
         </div>
       )}
-      <p className="field-hint" style={{ marginBottom: 10 }}>
+      <p className="field-hint u-margin-bottom-10">
         Facultatif. Si ce parent a déjà un compte (frère ou sœur inscrit), il est simplement relié : pas de second compte.
       </p>
       <div className="form-grid">

@@ -1,4 +1,4 @@
-import client from './client'
+﻿import client from './client'
 
 export const authApi = {
   login: (credentials) => client.post('/login', credentials),
@@ -48,6 +48,7 @@ export const etudiantsApi = {
   suivi: (id) => client.get(`/etudiants/${id}/suivi`),
   parents: (id) => client.get(`/etudiants/${id}/parents`),
   compteParent: (id, parent) => client.post(`/etudiants/${id}/compte-parent`, { parent }),
+  dossiersIncomplets: () => client.get('/etudiants/dossiers-incomplets'),
 }
 
 export const matieresApi = {
@@ -63,6 +64,7 @@ export const notesApi = {
   bulk: (data) => client.post('/notes/bulk', data),
   update: (id, data) => client.put(`/notes/${id}`, data),
   remove: (id) => client.delete(`/notes/${id}`),
+  synthese: (params) => client.get('/notes/synthese', { params }),
 }
 
 export const inscriptionsApi = {
@@ -108,6 +110,7 @@ export const reglesApi = {
 export const absencesApi = {
   list: (params) => client.get('/absences', { params }),
   stats: () => client.get('/absences/stats'),
+  exportJour: (date) => client.get('/absences/export-jour', { params: { date }, responseType: 'blob' }),
   create: (data) => client.post('/absences', data),
   update: (id, data) => client.put(`/absences/${id}`, data),
   remove: (id) => client.delete(`/absences/${id}`),
@@ -131,6 +134,8 @@ export const pointagesApi = {
   store: (data) => client.post('/pointages', data),
   list: (params) => client.get('/pointages', { params }),
   stats: (params) => client.get('/pointages/stats', { params }),
+  parCours: (params) => client.get('/pointages/par-cours', { params }),
+  manuel: (data) => client.post('/pointages/manuel', data),
 }
 
 export const absencesEnseignantsApi = {
@@ -170,11 +175,14 @@ export const dossierInscriptionApi = {
 
 export const auditsApi = {
   index: (params) => client.get('/audits', { params }),
+  connexions: () => client.get('/securite/connexions'),
 }
 
 export const etablissementApi = {
   show: () => client.get('/etablissement'),
   update: (data) => client.post('/etablissement', data),
+  // Frais d'inscription par niveau : { "6ème": 15000, "Seconde": 25000 }.
+  fraisInscription: (niveaux) => client.put('/etablissement/frais-inscription', { niveaux }),
 }
 
 export const fraisScolairesApi = {
@@ -187,6 +195,8 @@ export const fraisScolairesApi = {
   paiements: (id) => client.get(`/frais-scolaires/${id}/paiements`),
   addPaiement: (id, data) => client.post(`/frais-scolaires/${id}/paiements`, data),
   relancer: (id) => client.post(`/frais-scolaires/${id}/relancer`),
+  rapprochement: (params) => client.get('/frais-scolaires/rapprochement', { params }),
+  relancerRetards: () => client.post('/frais-scolaires/relancer'),
 }
 
 export const conseilApi = {
@@ -281,26 +291,14 @@ export const supportApi = {
   envoyer: (data) => client.post('/support', data),
 }
 
-// Formules VIP et Entreprise : analyses avancées.
+// Analyses de la scolarité et du recouvrement.
 export const analysesApi = {
   index: () => client.get('/analyses'),
 }
 
-// Console super admin : abonnements et support.
-export const abonnementsApi = {
-  renouveler: (etablissementId, data) => client.post(`/super-admin/etablissements/${etablissementId}/renouveler`, data),
-  paiements: (etablissementId) => client.get(`/super-admin/etablissements/${etablissementId}/paiements-abonnement`),
-  recu: (paiementId) => client.get(`/super-admin/paiements-abonnement/${paiementId}/recu`, { responseType: 'blob' }),
-  demandes: () => client.get('/super-admin/demandes-abonnement'),
-  justificatifDemande: (id) => client.get(`/super-admin/demandes-abonnement/${id}/justificatif`, { responseType: 'blob' }),
-  approuverDemande: (id) => client.post(`/super-admin/demandes-abonnement/${id}/approuver`),
-  refuserDemande: (id, motif_refus) => client.post(`/super-admin/demandes-abonnement/${id}/refuser`, { motif_refus }),
-}
-
-export const renouvellementEtablissementApi = {
-  options: () => client.get('/abonnement/options'),
-  demandes: () => client.get('/abonnement/demandes'),
-  creer: (data) => client.post('/abonnement/demandes', data),
+// Console super admin : support des écoles.
+export const santePlateformeApi = {
+  index: () => client.get('/super-admin/sante'),
 }
 
 export const supportPlateformeApi = {

@@ -8,6 +8,7 @@ import Alert from '../components/Alert'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../context/AuthContext'
 import { Field, Input, Select } from '../components/Field'
+import { aLeRole } from '../utils/roles'
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
 
@@ -29,7 +30,7 @@ const EMPTY_FORM = { classe_id: '', matiere_id: '', enseignant_id: '', jour: 1, 
 export default function EmploiDuTemps() {
   const toast = useToast()
   const { user } = useAuth()
-  const canEdit = ['admin', 'censeur'].includes(user?.role)
+  const canEdit = aLeRole(user?.role, ['admin', 'censeur'])
   const isTeacher = user?.role === 'enseignant'
 
   const [classes, setClasses] = useState([])
@@ -134,7 +135,7 @@ export default function EmploiDuTemps() {
       setModalOpen(false)
       fetchEntries()
     } catch (err) {
-      setFormErrors(err.errors || {})
+      if (err.errors) setFormErrors(err.errors); else toast.error(err.message)
       if (!err.errors || !Object.keys(err.errors).length) {
         toast.error(err.message)
       }
@@ -357,7 +358,7 @@ export default function EmploiDuTemps() {
       </Modal>
 
       {isTeacher && !loading && (
-        <div className="card edt-card" style={{ marginTop: 16 }}>
+        <div className="card edt-card u-margin-top-16">
           <div className="card-header">
             <h2>Mes cours</h2>
           </div>

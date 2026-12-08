@@ -8,6 +8,7 @@ import Alert from '../components/Alert'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../context/AuthContext'
 import { Field, Input, Select } from '../components/Field'
+import { aLeRole } from '../utils/roles'
 
 const DOCUMENTS = [
   { key: 'acte_naissance', label: "Acte de naissance" },
@@ -19,7 +20,7 @@ const DOCUMENTS = [
 export default function DossiersExamen() {
   const toast = useToast()
   const { user } = useAuth()
-  const canEdit = ['admin', 'censeur', 'cpe'].includes(user?.role)
+  const canEdit = aLeRole(user?.role, ['admin', 'censeur', 'cpe'])
 
   const [eleves, setEleves] = useState([])
   const [stats, setStats] = useState(null)
@@ -253,11 +254,11 @@ export default function DossiersExamen() {
                   <>
                     <label className="photo-upload-label">
                       {form[`${doc.key}_path`] ? 'Remplacer' : 'Téléverser'}
-                      <input
+                      <input className="u-display-none"
                         type="file"
                         accept={doc.key === 'photos_identite' ? 'image/*' : 'image/*,.pdf'}
                         onChange={(e) => handleFile(doc.key, e)}
-                        style={{ display: 'none' }}
+                       
                       />
                     </label>
                     {files[doc.key] && <span className="muted">{files[doc.key].name}</span>}

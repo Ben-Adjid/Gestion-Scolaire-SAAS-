@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="fond" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1E3A8A"/>
+      <stop offset="1" stop-color="#4338CA"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.8" cy="0.1" r="0.7">
+      <stop offset="0" stop-color="#93C5FD" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93C5FD" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="soleil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDE68A"/>
+      <stop offset="1" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#fond)"/>
+  <rect width="512" height="512" fill="url(#halo)"/>
+  <g transform="translate(256 256) scale(0.8) translate(-256 -256)">
+    <circle cx="256" cy="206" r="108" fill="none" stroke="#FDE68A" stroke-opacity="0.35" stroke-width="8"/>
+    <circle cx="256" cy="206" r="80" fill="url(#soleil)"/>
+    <ellipse cx="256" cy="414" rx="176" ry="14" fill="#0B1B4D" opacity="0.28"/>
+    <path d="M256 298 C214 270 152 264 96 278 V390 C152 376 214 382 256 410 C298 382 360 376 416 390 V278 C360 264 298 270 256 298 Z" fill="#FFFFFF"/>
+    <path d="M256 298 V410" stroke="#C7D2FE" stroke-width="6" stroke-linecap="round"/>
+    <path d="M130 318 C170 308 212 312 236 326" fill="none" stroke="#C7D2FE" stroke-width="6" stroke-linecap="round"/>
+    <path d="M130 352 C170 342 212 346 236 360" fill="none" stroke="#C7D2FE" stroke-width="6" stroke-linecap="round"/>
+    <path d="M382 318 C342 308 300 312 276 326" fill="none" stroke="#C7D2FE" stroke-width="6" stroke-linecap="round"/>
+    <path d="M382 352 C342 342 300 346 276 360" fill="none" stroke="#C7D2FE" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

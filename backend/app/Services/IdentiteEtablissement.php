@@ -59,11 +59,22 @@ class IdentiteEtablissement
     /** Logo en data URI ; uniquement un fichier du dossier public, de 1 Mo au plus. */
     public static function logo(?Etablissement $etablissement): ?string
     {
-        if (! $etablissement?->logo_path) {
+        return self::imageFichier($etablissement?->logo_path);
+    }
+
+    /** Signature ou cachet du reçu, en data URI (même règles que le logo). */
+    public static function signature(?Etablissement $etablissement): ?string
+    {
+        return self::imageFichier($etablissement?->recu_signature_path);
+    }
+
+    private static function imageFichier(?string $chemin): ?string
+    {
+        if (! $chemin) {
             return null;
         }
 
-        $fichier = realpath(public_path($etablissement->logo_path));
+        $fichier = realpath(public_path($chemin));
         $racine = (string) realpath(public_path());
         if (! $fichier || ! str_starts_with($fichier, $racine) || ! is_file($fichier) || filesize($fichier) > 1024 * 1024) {
             return null;

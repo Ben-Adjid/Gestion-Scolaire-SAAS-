@@ -7,6 +7,7 @@ import Spinner from '../components/Spinner'
 import EmptyState from '../components/EmptyState'
 import Pagination from '../components/Pagination'
 import Alert from '../components/Alert'
+import SyntheseNotes from '../components/SyntheseNotes'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../context/AuthContext'
 import { Field, Input, Select } from '../components/Field'
@@ -14,12 +15,18 @@ import { downloadCsv } from '../utils/csv'
 import { downloadTablePdf } from '../utils/pdf'
 import { noteClass } from '../utils/format'
 import { TRIMESTRES, TYPES_NOTE } from '../utils/constants'
+import { aLeRole } from '../utils/roles'
 
 export default function Notes() {
   const toast = useToast()
   const { user } = useAuth()
-  const isAdmin = user?.role === 'admin'
-  const [tab, setTab] = useState('saisie')
+  // Droits alignés sur le serveur : saisie et modification (enseignant, proviseur), suppression (admin, proviseur).
+  // Le super administrateur a les mêmes droits que ces rôles.
+  const role = user?.role
+  const peutSaisir = aLeRole(role, ['enseignant', 'proviseur'])
+  const peutSupprimer = aLeRole(role, ['admin', 'proviseur'])
+  const estProviseur = aLeRole(role, ['proviseur'])
+  const [tab, setTab] = useState(peutSaisir ? 'saisie' : 'liste')
 
   const [classes, setClasses] = useState([])
   const [matieres, setMatieres] = useState([])
@@ -161,7 +168,7 @@ export default function Notes() {
 
   const saveBulk = async (valider) => {
     const notes = eleves
-      .filter((e) => notesMap[e.id] !== undefined && notesMap[e.id] !== '' && (isAdmin || !locked[e.id]))
+      .filter((e) => notesMap[e.id] !== undefined && notesMap[e.id] !== '' && (estProviseur || !locked[e.id]))
       .map((e) => ({ etudiant_id: e.id, valeur: parseFloat(notesMap[e.id]) }))
 
     if (!matiereId) {
@@ -215,7 +222,7 @@ export default function Notes() {
       setModalOpen(false)
       fetchList()
     } catch (err) {
-      setFormErrors(err.errors || {})
+      if (err.errors) setFormErrors(err.errors); else toast.error(err.message)
     } finally {
       setSaving(false)
     }
@@ -268,11 +275,13 @@ export default function Notes() {
     }
   }
 
-  const canModify = (item) => isAdmin || item.statut !== 'valide'
+  const peutModifier = (item) => estProviseur || (role === 'enseignant' && item.statut !== 'valide')
 
   return (
     <div>
       <PageHeader title="Notes" subtitle="Saisissez, validez et consultez les notes des élèves." />
+
+      {aLeRole(user?.role, ['admin', 'proviseur', 'censeur']) && <SyntheseNotes />}
 
       <div className="info-panel">
         <strong>Règles de saisie :</strong> un enseignant ne saisit que les notes de{' '}
@@ -283,15 +292,17 @@ export default function Notes() {
       </div>
 
       <div className="tabs">
-        <button type="button" className={`tab ${tab === 'saisie' ? 'tab--active' : ''}`} onClick={() => setTab('saisie')}>
-          Saisie groupée
-        </button>
+        {peutSaisir && (
+          <button type="button" className={`tab ${tab === 'saisie' ? 'tab--active' : ''}`} onClick={() => setTab('saisie')}>
+            Saisie groupée
+          </button>
+        )}
         <button type="button" className={`tab ${tab === 'liste' ? 'tab--active' : ''}`} onClick={() => setTab('liste')}>
           Toutes les notes
         </button>
       </div>
 
-      {tab === 'saisie' ? (
+      {tab === 'saisie' && peutSaisir ? (
         <div className="card">
           <div className="card-body">
             <div className="filters-row">
@@ -337,8 +348,8 @@ export default function Notes() {
                       <tr>
                         <th>Élève</th>
                         <th>Matricule</th>
-                        <th style={{ width: 160 }}>Note /20</th>
-                        <th style={{ width: 100 }}>Statut</th>
+                        <th className="u-width-160">Note /20</th>
+                        <th className="u-width-100">Statut</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -347,7 +358,7 @@ export default function Notes() {
                           <td className="cell-strong">{e.prenom} {e.nom}</td>
                           <td className="cell-muted">{e.matricule || '—'}</td>
                           <td>
-                            {locked[e.id] && !isAdmin ? (
+                            {locked[e.id] && !estProviseur ? (
                               <input
                                 type="number"
                                 className="input note-input note-locked"
@@ -463,10 +474,10 @@ export default function Notes() {
                           )}
                         </td>
                         <td className="cell-actions">
-                          {canModify(item) ? (
+                          {peutModifier(item) || peutSupprimer ? (
                             <>
-                              <button type="button" className="btn btn--ghost btn--sm" onClick={() => openEdit(item)}>Modifier</button>
-                              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDeleting(item)}>Supprimer</button>
+                              {peutModifier(item) && <button type="button" className="btn btn--ghost btn--sm" onClick={() => openEdit(item)}>Modifier</button>}
+                              {peutSupprimer && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDeleting(item)}>Supprimer</button>}
                             </>
                           ) : (
                             <span className="muted">Verrouillée</span>

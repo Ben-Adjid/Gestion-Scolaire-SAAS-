@@ -8,27 +8,15 @@ use Illuminate\Http\Request;
 class EnforceTenantAccess
 {
     /**
-     * Ensure users can only access resources from their own establishment.
+     * Enregistre l'établissement de l'utilisateur sur la requête : chaque requête est ensuite
+     * filtrée sur cet établissement (les super administrateurs n'ont pas d'établissement).
      */
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
 
         if ($user && ! $user->isSuperAdmin()) {
-            // Store the tenant ID in the request for easy access
             $request->attributes->set('tenant_id', $user->etablissement_id);
-
-            if ($request->is('api/me', 'api/etablissement', 'api/abonnement/*')) {
-                return $next($request);
-            }
-
-            // Verify the establishment is active
-            if (! $user->etablissement?->isActif()) {
-                return response()->json([
-                    'message' => "L'abonnement de votre établissement n'est pas actif.",
-                    'code' => 'subscription_inactive',
-                ], 403);
-            }
         }
 
         return $next($request);

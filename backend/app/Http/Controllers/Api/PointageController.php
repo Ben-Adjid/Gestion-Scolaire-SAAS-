@@ -11,6 +11,8 @@ use App\Models\Pointage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use App\Services\AuditLogger;
+use App\Services\Pointages;
 
 class PointageController extends Controller
 {
@@ -19,9 +21,14 @@ class PointageController extends Controller
     public function __construct()
     {
         $this->middleware('role:enseignant')->only(['aujourdhui', 'store']);
-        $this->middleware('role:admin,proviseur,censeur')->only(['index', 'stats']);
+        $this->middleware('role:admin,proviseur,censeur')->only(['index', 'stats', 'parCours', 'manuel']);
     }
 
+    /**
+     * Cours du jour de l'enseignant. Chaque cours a deux pointages possibles, chacun dans sa propre fenêtre :
+     * - « debut » : heure prévue de début, ±15 min ;
+     * - « fin » : heure prévue de fin, ±15 min.
+     */
     public function aujourdhui(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -37,50 +44,73 @@ class PointageController extends Controller
         $cours = EmploiDuTemps::where('enseignant_id', $enseignantId)
             ->where('jour', $jour)
             ->with(['classe:id,nom,niveau', 'matiere:id,nom,couleur', 'creneau'])
-            ->get();
+            ->get()
+            ->filter(fn (EmploiDuTemps $c) => $c->heure_debut !== null && $c->heure_fin !== null)
+            ->sortBy('heure_debut')
+            ->values();
 
         $pointages = Pointage::where('enseignant_id', $enseignantId)
             ->whereDate('date', $now->toDateString())
             ->get()
-            ->keyBy('emploi_du_temps_id');
+            ->groupBy('emploi_du_temps_id')
+            ->map(fn ($groupe) => $groupe->keyBy('type'));
 
-        $result = $cours->filter(fn (EmploiDuTemps $c) => $c->heure_debut !== null)
-            ->map(function (EmploiDuTemps $cours) use ($pointages, $now) {
-                $start = Carbon::today()->setTimeFromTimeString($cours->heure_debut);
-                $min = $start->copy()->subMinutes(self::FENETRE_MINUTES);
-                $max = $start->copy()->addMinutes(self::FENETRE_MINUTES);
+        $result = $cours->map(function (EmploiDuTemps $cours) use ($pointages, $now) {
+            $parType = $pointages->get($cours->id, collect());
 
-                $pointage = $pointages->get($cours->id);
-
-                // Etat lisible par l'enseignant : pointé, ouvert, pas encore ouvert, ou fenêtre manquée.
-                $etat = match (true) {
-                    $pointage !== null => 'pointe',
-                    $now->lt($min) => 'a_venir',
-                    $now->gt($max) => 'manque',
-                    default => 'ouvert',
-                };
-
-                return [
-                    'emploi_du_temps_id' => $cours->id,
-                    'classe' => $cours->classe?->nom,
-                    'matiere' => $cours->matiere?->nom,
-                    'couleur' => $cours->matiere?->couleur,
-                    'heure_debut' => $cours->heure_debut,
-                    'heure_fin' => $cours->heure_fin,
-                    'pointage' => $pointage ? ['statut' => $pointage->statut, 'heure' => $pointage->heure] : null,
-                    'etat' => $etat,
-                    'pointable' => $etat === 'ouvert',
-                    'ouverture' => $min->format('H:i'),
-                    'fermeture' => $max->format('H:i'),
-                    'fenetre' => $min->format('H:i').' — '.$max->format('H:i'),
-                ];
-            });
+            return [
+                'emploi_du_temps_id' => $cours->id,
+                'classe' => $cours->classe?->nom,
+                'matiere' => $cours->matiere?->nom,
+                'couleur' => $cours->matiere?->couleur,
+                'heure_debut' => substr($cours->heure_debut, 0, 5),
+                'heure_fin' => substr($cours->heure_fin, 0, 5),
+                'debut' => $this->etatPointage($cours->heure_debut, 'debut', $parType->get('debut'), $now),
+                'fin' => $this->etatPointage($cours->heure_fin, 'fin', $parType->get('fin'), $now, $parType->has('debut')),
+            ];
+        });
 
         return response()->json([
             'code' => Enseignant::find($enseignantId)?->code_pointe,
             'maintenant' => $now->format('H:i'),
             'cours' => $result->values(),
         ]);
+    }
+
+    /** Fenêtre et état d'un pointage (début ou fin) pour un cours. */
+    private function etatPointage(string $heure, string $type, ?Pointage $pointage, Carbon $now, bool $debutPointe = true): array
+    {
+        [$min, $max] = $this->fenetre($heure);
+
+        // La fin ne se pointe qu'après le début du même cours.
+        $etat = match (true) {
+            $pointage !== null => 'pointe',
+            $type === 'fin' && ! $debutPointe => 'bloque',
+            $now->lt($min) => 'a_venir',
+            $now->gt($max) => 'manque',
+            default => 'ouvert',
+        };
+
+        return [
+            'type' => $type,
+            'heure_prevue' => substr($heure, 0, 5),
+            'etat' => $etat,
+            'pointable' => $etat === 'ouvert',
+            'ouverture' => $min->format('H:i'),
+            'fermeture' => $max->format('H:i'),
+            'pointage' => $pointage ? ['statut' => $pointage->statut, 'heure' => $pointage->heure] : null,
+        ];
+    }
+
+    /** @return array{0: Carbon, 1: Carbon} Bornes de la fenêtre autour de l'heure prévue du jour. */
+    private function fenetre(string $heure): array
+    {
+        $prevue = Carbon::today()->setTimeFromTimeString($heure);
+
+        return [
+            $prevue->copy()->subMinutes(self::FENETRE_MINUTES),
+            $prevue->copy()->addMinutes(self::FENETRE_MINUTES),
+        ];
     }
 
     public function store(PointageRequest $request): JsonResponse
@@ -91,21 +121,36 @@ class PointageController extends Controller
             return response()->json(['message' => "Votre compte n'est pas lié à un enseignant."], 422);
         }
 
+        // Le code de pointage personnel est vérifié à chaque pointage (insensible à la casse et aux espaces).
+        $codeAttendu = Enseignant::find($enseignantId)?->code_pointe;
+        $codeSaisi = strtoupper(trim((string) $request->input('code')));
+        if (! $codeAttendu || ! hash_equals(strtoupper($codeAttendu), $codeSaisi)) {
+            return response()->json(['message' => 'Code de pointage incorrect.'], 422);
+        }
+
         $now = now();
         $jour = $now->dayOfWeekIso;
+        $type = $request->input('type', 'debut');
 
         $cours = EmploiDuTemps::where('enseignant_id', $enseignantId)
             ->where('id', $request->input('emploi_du_temps_id'))
             ->where('jour', $jour)
             ->first();
 
-        if (! $cours || ! $cours->heure_debut) {
+        if (! $cours || ! $cours->heure_debut || ! $cours->heure_fin) {
             return response()->json(['message' => "Ce cours ne vous concerne pas aujourd'hui."], 422);
         }
 
-        $start = Carbon::today()->setTimeFromTimeString($cours->heure_debut);
-        $min = $start->copy()->subMinutes(self::FENETRE_MINUTES);
-        $max = $start->copy()->addMinutes(self::FENETRE_MINUTES);
+        if ($type === 'fin' && ! Pointage::where('enseignant_id', $enseignantId)
+            ->where('emploi_du_temps_id', $cours->id)
+            ->where('type', 'debut')
+            ->whereDate('date', $now->toDateString())
+            ->exists()) {
+            return response()->json(['message' => "Pointez d'abord le début de ce cours."], 422);
+        }
+
+        $heurePrevue = $type === 'fin' ? $cours->heure_fin : $cours->heure_debut;
+        [$min, $max] = $this->fenetre($heurePrevue);
 
         if ($now->lt($min)) {
             return response()->json([
@@ -121,9 +166,12 @@ class PointageController extends Controller
 
         if (Pointage::where('enseignant_id', $enseignantId)
             ->where('emploi_du_temps_id', $cours->id)
+            ->where('type', $type)
             ->whereDate('date', $now->toDateString())
             ->exists()) {
-            return response()->json(['message' => 'Vous avez déjà pointé pour ce cours.'], 422);
+            return response()->json([
+                'message' => $type === 'fin' ? 'Vous avez déjà pointé la fin de ce cours.' : 'Vous avez déjà pointé le début de ce cours.',
+            ], 422);
         }
 
         $distance = null;
@@ -152,11 +200,12 @@ class PointageController extends Controller
             }
         }
 
-        $statut = $now->gt($start) ? 'retard' : 'a_l_heure';
+        $statut = $now->gt(Carbon::today()->setTimeFromTimeString($heurePrevue)) ? 'retard' : 'a_l_heure';
 
         $pointage = Pointage::create([
             'enseignant_id' => $enseignantId,
             'emploi_du_temps_id' => $cours->id,
+            'type' => $type,
             'date' => $now->toDateString(),
             'heure' => $now->toTimeString(),
             'statut' => $statut,
@@ -165,10 +214,85 @@ class PointageController extends Controller
             'distance_metres' => $distance !== null ? round($distance) : null,
         ]);
 
+        if ($type === 'fin') {
+            $message = $statut === 'retard' ? 'Fin de cours enregistrée (en retard).' : "Fin de cours enregistrée (à l'heure).";
+        } else {
+            $message = $statut === 'retard' ? 'Pointage enregistré (en retard).' : "Pointage enregistré (à l'heure).";
+        }
+
         return response()->json([
-            'message' => $statut === 'retard'
-                ? 'Pointage enregistré (en retard).'
-                : "Pointage enregistré (à l'heure).",
+            'message' => $message,
+            'pointage' => $pointage,
+        ]);
+    }
+
+    /** Vue par cours : début et fin de chaque cours du jour, avec les pointages manquants. */
+    public function parCours(Request $request): JsonResponse
+    {
+        $data = $request->validate(['date' => ['nullable', 'date']]);
+        $date = Carbon::parse($data['date'] ?? now()->toDateString())->startOfDay();
+
+        return response()->json([
+            'date' => $date->toDateString(),
+            'cours' => Pointages::coursDuJour($date)->values(),
+        ]);
+    }
+
+    /**
+     * Correction par l'administration : un pointage oublié par l'enseignant (début ou fin), avec motif.
+     * Enregistré dans le journal d'audit.
+     */
+    public function manuel(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'emploi_du_temps_id' => ['required', 'exists:emploi_du_temps,id'],
+            'date' => ['required', 'date', 'before_or_equal:today'],
+            'type' => ['required', 'in:debut,fin'],
+            'statut' => ['required', 'in:a_l_heure,retard'],
+            'motif' => ['required', 'string', 'min:3', 'max:255'],
+        ]);
+
+        $cours = EmploiDuTemps::findOrFail($data['emploi_du_temps_id']);
+        $date = Carbon::parse($data['date'])->startOfDay();
+
+        if ($cours->jour !== $date->dayOfWeekIso) {
+            return response()->json(['message' => "Ce cours n'a pas lieu ce jour-là."], 422);
+        }
+
+        if (Pointage::where('enseignant_id', $cours->enseignant_id)
+            ->where('emploi_du_temps_id', $cours->id)
+            ->where('type', $data['type'])
+            ->whereDate('date', $date->toDateString())
+            ->exists()) {
+            return response()->json(['message' => 'Ce pointage existe déjà.'], 422);
+        }
+
+        $heure = $data['type'] === 'fin' ? $cours->heure_fin : $cours->heure_debut;
+
+        $pointage = Pointage::create([
+            'enseignant_id' => $cours->enseignant_id,
+            'emploi_du_temps_id' => $cours->id,
+            'type' => $data['type'],
+            'date' => $date->toDateString(),
+            'heure' => $heure.':00',
+            'statut' => $data['statut'],
+            'manuel' => true,
+            'motif' => $data['motif'],
+            'saisi_par' => $request->user()->id,
+        ]);
+
+        AuditLogger::log(
+            $request->user(),
+            'pointage_manuel',
+            'Pointage',
+            $pointage->id,
+            "Pointage manuel ({$data['type']}) du {$date->toDateString()} : {$data['motif']}",
+            null,
+            $pointage->toArray()
+        );
+
+        return response()->json([
+            'message' => 'Pointage corrigé et enregistré dans le journal.',
             'pointage' => $pointage,
         ]);
     }

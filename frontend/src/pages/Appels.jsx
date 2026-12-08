@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { absencesApi, appelsApi, classesApi, etudiantsApi } from '../api/endpoints'
+import PageHeader from '../components/PageHeader'
 import Spinner from '../components/Spinner'
 import EmptyState from '../components/EmptyState'
 import Alert from '../components/Alert'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../context/AuthContext'
 import { Select } from '../components/Field'
+import { aLeRole } from '../utils/roles'
 import {
   classesMemorisees, elevesMemorises, estErreurReseau, memoriserClasses, memoriserEleves, mettreEnAttente,
 } from '../utils/horsLigne'
@@ -19,7 +21,7 @@ const STATUTS = [
 export default function Appels() {
   const toast = useToast()
   const { user } = useAuth()
-  const canConfirm = ['admin', 'censeur', 'cpe'].includes(user?.role)
+  const canConfirm = aLeRole(user?.role, ['admin', 'censeur', 'cpe'])
   const [classes, setClasses] = useState([])
   const [eleves, setEleves] = useState([])
   const [statuts, setStatuts] = useState({})
@@ -162,6 +164,7 @@ export default function Appels() {
 
   return (
     <div>
+      <PageHeader title="Faire l’appel" subtitle="Marquez présents, absents et retards pour la classe choisie." />
       <div className="toolbar">
         <Select value={classeId} onChange={(e) => setClasseId(e.target.value)} className="filter-select" aria-label="Choisir une classe">
           <option value="">— Choisir une classe —</option>
@@ -180,7 +183,7 @@ export default function Appels() {
 
       {error && <Alert>{error}</Alert>}
       {horsLigne && !error && (
-        <div className="info-panel" style={{ marginBottom: 12 }}>
+        <div className="info-panel u-margin-bottom-12">
           <strong>Mode hors ligne.</strong> Vous pouvez faire l’appel : il sera envoyé automatiquement au retour du réseau.
         </div>
       )}
@@ -202,7 +205,7 @@ export default function Appels() {
               <Alert type="success" onClose={() => {}}>
                 Appel validé{appel?.valide_par ? ` par ${appel.valide_par.name}` : ''}. Il n'est plus modifiable.
                 {canConfirm && (
-                  <div style={{ marginTop: 10 }}>
+                  <div className="u-margin-top-10">
                     <button type="button" className="btn btn--primary btn--sm" onClick={confirmer} disabled={confirming}>
                       {confirming ? 'Confirmation…' : "Confirmer l'appel"}
                     </button>
@@ -223,7 +226,7 @@ export default function Appels() {
                   <tr>
                     <th>Élève</th>
                     <th>Matricule</th>
-                    <th style={{ width: 260 }}>Statut</th>
+                    <th className="u-width-260">Statut</th>
                   </tr>
                 </thead>
                 <tbody>

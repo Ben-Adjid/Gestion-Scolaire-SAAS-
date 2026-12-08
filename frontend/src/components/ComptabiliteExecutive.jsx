@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import client from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useEtablissement } from '../context/EtablissementContext'
-import { aLaFonctionnalite } from '../utils/plans'
-import { PremiumBadge } from './PlanGate'
 import { formatMontant } from '../utils/pays'
+import { aLeRole } from '../utils/roles'
 
 const ROLES_COMPTABILITE = ['admin', 'proviseur', 'gestionnaire', 'agent_comptable']
 const RAYON = 54
@@ -37,27 +36,14 @@ export default function ComptabiliteExecutive() {
   const { etablissement } = useEtablissement()
   const [synthese, setSynthese] = useState(null)
 
-  const roleConcerne = ROLES_COMPTABILITE.includes(user?.role)
-  const ouvert = aLaFonctionnalite(user, etablissement, 'comptabilite_avancee')
-
+  const roleConcerne = aLeRole(user?.role, ROLES_COMPTABILITE)
   useEffect(() => {
-    if (roleConcerne && ouvert) {
+    if (roleConcerne) {
       client.get('/comptabilite/synthese').then((res) => setSynthese(res.data)).catch(() => setSynthese(null))
     }
-  }, [roleConcerne, ouvert])
+  }, [roleConcerne])
 
   if (!roleConcerne) return null
-
-  if (!ouvert) {
-    return (
-      <section className="card resume-verrouille" style={{ marginBottom: 16 }}>
-        <div className="card-body">
-          <strong>Comptabilité avancée</strong> <PremiumBadge feature="comptabilite_avancee" />
-          <p className="muted">Frais perçus, impayés et encaissements dans le temps, en temps réel.</p>
-        </div>
-      </section>
-    )
-  }
 
   if (!synthese) return null
 
@@ -65,7 +51,7 @@ export default function ComptabiliteExecutive() {
   const maxMois = Math.max(1, ...mois.map((m) => m.total))
 
   return (
-    <section className="executive" style={{ marginBottom: 16 }}>
+    <section className="executive u-margin-bottom-16">
       <div className="executive-entete">
         <div>
           <span className="executive-badge">Executive</span>

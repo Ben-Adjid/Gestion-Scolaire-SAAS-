@@ -23,7 +23,7 @@ class AlerteSanteEcoles extends Command
         $plateforme = User::withoutGlobalScopes()->where('role', 'super_admin')->pluck('email');
         $alertes = 0;
 
-        Etablissement::where('statut_abonnement', 'actif')->get()->each(function (Etablissement $etab) use ($plateforme, &$alertes) {
+        Etablissement::all()->each(function (Etablissement $etab) use ($plateforme, &$alertes) {
             $sante = ScoreSante::pour($etab);
             if ($sante['score'] > self::SEUIL) {
                 return;

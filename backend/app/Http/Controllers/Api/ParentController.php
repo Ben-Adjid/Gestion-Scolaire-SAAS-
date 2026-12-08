@@ -39,7 +39,10 @@ class ParentController extends Controller
      */
     public function resume(Request $request, Etudiant $etudiant, BulletinService $bulletins): JsonResponse
     {
-        $this->assertEnfant($request->user(), $etudiant);
+        // Lecture seule : le super administrateur consulte le résumé de n'importe quel élève de l'école.
+        if (! $request->user()->isSuperAdmin()) {
+            $this->assertEnfant($request->user(), $etudiant);
+        }
         return response()->json(app(\App\Services\ResumeEleve::class)->pour($etudiant));
     }
 

@@ -8,7 +8,9 @@ import EmptyState from '../components/EmptyState'
 import Pagination from '../components/Pagination'
 import Alert from '../components/Alert'
 import { useToast } from '../components/Toast'
+import { useAuth } from '../context/AuthContext'
 import { Field, Input, Textarea, Select } from '../components/Field'
+import { aLeRole } from '../utils/roles'
 
 const EMPTY_FORM = { nom: '', niveau: '', cycle: '', batiment: '', description: '' }
 
@@ -19,6 +21,9 @@ const CYCLES = { college: 'Collège', lycee: 'Lycée' }
 
 export default function Classes() {
   const toast = useToast()
+  const { user } = useAuth()
+  // Même règle que le serveur : seuls l'administrateur et le censeur gèrent les classes.
+  const peutGerer = aLeRole(user?.role, ['admin', 'censeur'])
   const [items, setItems] = useState([])
   const [meta, setMeta] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -97,7 +102,7 @@ export default function Classes() {
       setModalOpen(false)
       fetchData()
     } catch (err) {
-      setFormErrors(err.errors || {})
+      if (err.errors) setFormErrors(err.errors); else toast.error(err.message)
     } finally {
       setSaving(false)
     }
@@ -125,8 +130,8 @@ export default function Classes() {
         search={search}
         onSearch={setSearch}
         searchPlaceholder="Rechercher une classe…"
-        actionLabel="Nouvelle classe"
-        onAction={openCreate}
+        actionLabel={peutGerer ? 'Nouvelle classe' : undefined}
+        onAction={peutGerer ? openCreate : undefined}
       />
 
       {error && <Alert>{error}</Alert>}
@@ -146,7 +151,7 @@ export default function Classes() {
                   : 'Commencez par ajouter votre première classe.'
               }
               action={
-                !search && (
+                !search && peutGerer && (
                   <button type="button" className="btn btn--primary" onClick={openCreate}>
                     + Nouvelle classe
                   </button>
@@ -182,18 +187,22 @@ export default function Classes() {
                       <td className="cell-muted">{[CYCLES[item.cycle], item.batiment].filter(Boolean).join(' · ') || '—'}</td>
                       <td className="cell-muted">{item.description || '—'}</td>
                       <td className="cell-actions">
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => openEdit(item)}
-                        >Modifier</button>
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm"
-                          onClick={() => setDeleting(item)}
-                        disabled={item.etudiants_count > 0}
-                        title={item.etudiants_count > 0 ? 'Des élèves sont rattachés : déplacez-les avant de supprimer la classe.' : 'Supprimer cette classe'}
-                        >Supprimer</button>
+                        {peutGerer && (
+                          <button
+                            type="button"
+                            className="btn btn--ghost btn--sm"
+                            onClick={() => openEdit(item)}
+                          >Modifier</button>
+                        )}
+                        {peutGerer && (
+                          <button
+                            type="button"
+                            className="btn btn--ghost btn--sm"
+                            onClick={() => setDeleting(item)}
+                            disabled={item.etudiants_count > 0}
+                            title={item.etudiants_count > 0 ? 'Des élèves sont rattachés : déplacez-les avant de supprimer la classe.' : 'Supprimer cette classe'}
+                          >Supprimer</button>
+                        )}
                       </td>
                     </tr>
                   ))}

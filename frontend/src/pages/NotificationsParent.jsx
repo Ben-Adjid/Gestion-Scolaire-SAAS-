@@ -11,6 +11,7 @@ const EVENEMENTS = {
   convocation: { libelle: 'Convocations', aide: 'Quand l’établissement vous convoque.' },
   sortie: { libelle: 'Sorties', aide: 'Quand votre enfant quitte l’établissement avec votre autorisation.' },
   rendez_vous: { libelle: 'Rendez-vous', aide: 'Quand un enseignant confirme ou répond à votre demande.' },
+  frais: { libelle: 'Frais en retard', aide: 'Quand un paiement de frais scolaires est en retard.' },
 }
 const CANAUX = { email: 'E-mail', whatsapp: 'WhatsApp' }
 
@@ -55,7 +56,7 @@ export default function NotificationsParent() {
               <thead>
                 <tr>
                   <th>Événement</th>
-                  {Object.entries(CANAUX).map(([c, l]) => <th key={c} style={{ textAlign: 'center' }}>{l}</th>)}
+                  {Object.entries(CANAUX).map(([c, l]) => <th className="u-text-align-center" key={c}>{l}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -66,7 +67,7 @@ export default function NotificationsParent() {
                       <div className="cell-muted">{aide}</div>
                     </td>
                     {Object.keys(CANAUX).map((c) => (
-                      <td key={c} style={{ textAlign: 'center' }}>
+                      <td className="u-text-align-center" key={c}>
                         <label className="interrupteur" aria-label={`${libelle} par ${CANAUX[c]}`}>
                           <input type="checkbox" checked={Boolean(prefs[e]?.[c])} onChange={() => basculer(e, c)} />
                           <span />
@@ -78,11 +79,11 @@ export default function NotificationsParent() {
               </tbody>
             </table>
           </div>
-          <p className="cell-muted" style={{ marginTop: 12 }}>
+          <p className="cell-muted u-margin-top-12">
             WhatsApp utilise le numéro enregistré par l’établissement sur votre compte. Les messages de l’administration restent visibles dans votre espace.
           </p>
         </div>
-        <div className="card-footer" style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 20px' }}>
+        <div className="card-footer u-display-flex u-justify-content-flex-end u-padding-12px-20px">
           <button type="button" className="btn btn--primary" onClick={enregistrer} disabled={envoi}>
             {envoi ? 'Enregistrement…' : 'Enregistrer'}
           </button>

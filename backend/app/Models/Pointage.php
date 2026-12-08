@@ -13,12 +13,16 @@ class Pointage extends Model
     protected $fillable = [
         'enseignant_id',
         'emploi_du_temps_id',
+        'type',
         'date',
         'heure',
         'statut',
         'latitude',
         'longitude',
         'distance_metres',
+        'manuel',
+        'motif',
+        'saisi_par',
     ];
 
     public function enseignant(): BelongsTo

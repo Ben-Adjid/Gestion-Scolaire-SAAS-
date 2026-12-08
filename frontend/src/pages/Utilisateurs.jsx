@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import { classesApi, enseignantsApi, matieresApi, usersApi } from '../api/endpoints'
 import PageHeader from '../components/PageHeader'
 import Modal from '../components/Modal'
@@ -13,7 +13,6 @@ import { ROLE_LABELS } from '../utils/constants'
 import PermissionsGrille from '../components/PermissionsGrille'
 import { useAuth } from '../context/AuthContext'
 import { useEtablissement } from '../context/EtablissementContext'
-import { aLaFonctionnalite } from '../utils/plans'
 import { exempleTelephone } from '../utils/pays'
 import { lienWhatsApp } from '../utils/whatsapp'
 
@@ -50,7 +49,6 @@ export default function Utilisateurs() {
   const { user: moi } = useAuth()
   const { etablissement } = useEtablissement()
   // Permissions personnalisées : VIP et plus. En Standard, les rôles sont fixes.
-  const permissionsOuvertes = aLaFonctionnalite(moi, etablissement, 'permissions_granulaires')
   // Un proviseur ne gère pas les comptes de direction (admin, proviseur) : le serveur le refuserait de toute façon.
   const gereCompte = (cible) => moi?.role !== 'proviseur' || !['admin', 'proviseur', 'super_admin'].includes(cible.role)
   const [items, setItems] = useState([])
@@ -158,7 +156,7 @@ export default function Utilisateurs() {
       setModalOpen(false)
       fetchData()
     } catch (err) {
-      setFormErrors(err.errors || {})
+      if (err.errors) setFormErrors(err.errors); else toast.error(err.message)
     } finally {
       setSaving(false)
     }
@@ -333,7 +331,7 @@ export default function Utilisateurs() {
               />
             </Field>
           </div>
-          {permissionsOuvertes && !['admin', 'super_admin'].includes(form.role) && (
+          {!['admin', 'super_admin'].includes(form.role) && (
             <PermissionsGrille
               value={form.permissions}
               onChange={(codes) => setForm((prev) => ({ ...prev, permissions: codes }))}

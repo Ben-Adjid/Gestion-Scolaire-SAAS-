@@ -43,7 +43,16 @@ Direction (administrateur, proviseur, censeur, CPE, surveillant), personnel (sec
 | Modification et suppression (élèves, classes, inscriptions, frais) | Fait | Règles : pas de suppression avec historique (notes, paiements) |
 | Périmètre par cycle ou bâtiment | Fait | Appliqué à toutes les listes |
 | Appel et pointage des élèves (hors ligne) | Fait | Envoi automatique au retour du réseau |
-| Pointage des enseignants | Fait | 15 min autour du cours, une fois par cours, dans le rayon de l'école (GPS) |
+| Pointage des enseignants | Fait | Par cours : l'enseignant voit chaque cours du jour (matière, classe, horaire prévu) et saisit son code personnel. Début et fin de chaque cours, à ±15 min de l'heure prévue. La fin exige le début du même cours. Vérification GPS dans le rayon de l'école (désactivée seulement en mode test local) |
+| Correction manuelle du pointage | Fait | Admin uniquement : motif obligatoire, enregistré dans le journal (`pointage_manuel`) |
+| Débuts de cours sans pointage | Fait | Compté dans « À traiter » ; vue par cours pour l'administration |
+| Rapprochement des paiements | Fait | Gestionnaire et agent comptable : attendu, encaissé, reste, frais en retard, statuts incohérents, par année scolaire |
+| Relance des parents (frais en retard) | Fait | Admin ; une relance par frais et par mois ; préférence « Frais en retard » par parent |
+| Synthèse des notes validées | Fait | Proviseur et censeur : moyenne et taux de réussite (≥ 10) par classe et matière, par trimestre |
+| Liste des absents du jour (CSV) | Fait | Surveillance, CPE, secrétariat, direction : export compatible Excel |
+| Dossiers élèves incomplets | Fait | Secrétariat et direction : sans classe, sans date de naissance, sans parent rattaché |
+| Journal de sécurité (connexions) | Fait | Responsable IT et admin : échecs de connexion sur 7 jours, dernières connexions par compte |
+| Santé de la plateforme | Fait | Super administrateur : comptes par rôle, connexions et échecs sur 24 h, erreurs serveur, support ouvert |
 | Notes, bulletins par année, moyennes de classe | Fait | Année de référence = dernière inscription |
 | Frais, paiements en espèces ou chèque, reçus PDF | Fait | Paiement en ligne retiré |
 | Espace parent, autorisations de sortie signées, rendez-vous | Fait | VIP et plus |

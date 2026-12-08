@@ -7,6 +7,7 @@ import EmptyState from '../components/EmptyState'
 import Alert from '../components/Alert'
 import { Field, Input, Select, Textarea } from '../components/Field'
 import { useToast } from '../components/Toast'
+import { useDialogue } from '../components/DialogueProvider'
 import { useAuth } from '../context/AuthContext'
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10)
@@ -17,6 +18,7 @@ const items = (reponse) => reponse.data.data ?? reponse.data
 // la direction et les parents consultent.
 export default function CahierTexte() {
   const toast = useToast()
+  const demander = useDialogue()
   const { user } = useAuth()
   const estEnseignant = user?.role === 'enseignant'
 
@@ -82,7 +84,7 @@ export default function CahierTexte() {
   }
 
   const supprimer = async (entree) => {
-    if (!window.confirm('Supprimer cette entrée du cahier de texte ?')) return
+    if (!(await demander({ titre: 'Supprimer l’entrée', message: 'Supprimer cette entrée du cahier de texte ?', libelleOui: 'Supprimer', dangereux: true }))) return
     try {
       await client.delete(`/cahier-texte/${entree.id}`)
       toast.success('Entrée supprimée.')

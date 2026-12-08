@@ -46,7 +46,7 @@ export default function SynchroHorsLigne() {
         <span>
           {enAttente} appel(s) en attente d’envoi.
           {enLigne && (
-            <button type="button" className="btn btn--ghost btn--sm" onClick={lancer} disabled={envoi} style={{ marginLeft: 8 }}>
+            <button type="button" className="btn btn--ghost btn--sm u-margin-left-8" onClick={lancer} disabled={envoi}>
               {envoi ? 'Envoi…' : 'Envoyer maintenant'}
             </button>
           )}

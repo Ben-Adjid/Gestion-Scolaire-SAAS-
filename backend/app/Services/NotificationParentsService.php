@@ -100,12 +100,28 @@ class NotificationParentsService
         $this->diffuser($etudiant, 'rendez_vous', (int) sprintf('%u', crc32("{$rdv->id}|{$rdv->statut}")), $sujet, $texte);
     }
 
+    /**
+     * Relance d'un frais en retard. Une relance par frais et par mois : le même mois ne renvoie rien.
+     */
+    public function notifierRetardFrais(Etudiant $etudiant, \App\Models\FraisScolaire $frais, float $reste): void
+    {
+        $libelle = $frais->libelle ?: 'frais scolaires';
+        $montant = number_format($reste, 0, ',', ' ');
+        $echeance = $frais->date_echeance?->format('d/m/Y');
+        $dans = $echeance ? " (échéance le {$echeance})" : '';
+
+        $this->diffuser(
+            $etudiant,
+            'frais',
+            (int) sprintf('%u', crc32("{$frais->id}|".now()->format('Y-m'))),
+            "Frais en retard pour {$etudiant->prenom} {$etudiant->nom}",
+            "Bonjour, il reste {$montant} FCFA à régler pour « {$libelle} »{$dans} concernant {$etudiant->prenom} {$etudiant->nom}. "
+                ."Vous pouvez effectuer le paiement auprès de l'établissement ou depuis votre espace parent.",
+        );
+    }
+
     private function diffuser(Etudiant $etudiant, string $type, int $reference, string $sujet, string $texte): void
     {
-        if (! in_array('notifications_parents', $etudiant->etablissement?->fonctionnalites() ?? [], true)) {
-            return;
-        }
-
         $parents = User::withoutGlobalScopes()
             ->where('role', 'parent')
             ->whereIn('id', DB::table('parent_etudiant')->where('etudiant_id', $etudiant->id)->pluck('user_id'))

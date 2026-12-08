@@ -74,20 +74,20 @@ export default function ChartMoyennesClasses({ donnees = [] }) {
               const y = yPour(b.moyenne)
               const actif = survol === i
               return (
-                <g
+                <g className="u-cursor-pointer u-outline-none"
                   key={b.classe}
                   tabIndex={0}
                   onMouseEnter={() => setSurvol(i)}
                   onMouseLeave={() => setSurvol(null)}
                   onFocus={() => setSurvol(i)}
                   onBlur={() => setSurvol(null)}
-                  style={{ cursor: 'pointer', outline: 'none' }}
+                 
                   aria-label={`${b.classe} : moyenne ${b.moyenne} sur 20, ${b.nb_notes} notes`}
                 >
-                  <rect
+                  <rect className="u-transition-all-250ms-ease"
                     x={x} y={y} width={largeurBarre} height={marge.haut + zoneH - y} rx="6"
                     fill={couleur(b.moyenne)} opacity={survol === null || actif ? 1 : 0.45}
-                    style={{ transition: 'all 250ms ease' }}
+                   
                   />
                   <text x={x + largeurBarre / 2} y={y - 6} textAnchor="middle" fontSize="12" fontWeight="700" fill="#15302A">
                     {b.moyenne.toFixed(1)}

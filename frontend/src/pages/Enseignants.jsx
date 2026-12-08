@@ -92,7 +92,7 @@ export default function Enseignants() {
       setModalOpen(false)
       fetchData()
     } catch (err) {
-      setFormErrors(err.errors || {})
+      if (err.errors) setFormErrors(err.errors); else toast.error(err.message)
     } finally {
       setSaving(false)
     }

@@ -5,6 +5,7 @@ import App from './App'
 import { AuthProvider } from './context/AuthContext'
 import { EtablissementProvider } from './context/EtablissementContext'
 import { ToastProvider } from './components/Toast'
+import { DialogueProvider } from './components/DialogueProvider'
 import './index.css'
 
 createRoot(document.getElementById('root')).render(
@@ -13,7 +14,9 @@ createRoot(document.getElementById('root')).render(
       <AuthProvider>
         <EtablissementProvider>
           <ToastProvider>
-            <App />
+            <DialogueProvider>
+              <App />
+            </DialogueProvider>
           </ToastProvider>
         </EtablissementProvider>
       </AuthProvider>

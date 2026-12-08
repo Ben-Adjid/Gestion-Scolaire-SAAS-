@@ -20,12 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
-            'subscription' => \App\Http\Middleware\EnsureActiveSubscription::class,
             'enforce_tenant' => \App\Http\Middleware\EnforceTenantAccess::class,
-            'plan' => \App\Http\Middleware\CheckPlan::class,
             'reserve_parents' => \App\Http\Middleware\ReserveAuxParents::class,
             'perm_or_role' => \App\Http\Middleware\AutoriserRoleOuPermission::class,
-            'donnees_scolaires' => \App\Http\Middleware\ProtegerDonneesScolaires::class,
             'mot_de_passe_a_jour' => \App\Http\Middleware\ExigerChangementMotDePasse::class,
         ]);
 

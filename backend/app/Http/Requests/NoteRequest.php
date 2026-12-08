@@ -8,7 +8,7 @@ class NoteRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check() && in_array(auth()->user()->role, ['enseignant', 'proviseur'], true);
+        return auth()->check() && auth()->user()->hasAnyRole(['enseignant', 'proviseur']);
     }
 
     public function rules(): array

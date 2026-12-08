@@ -13,7 +13,7 @@ const libelleMois = (cle) => {
   return `${MOIS[Number(mois) - 1]} ${annee}`
 }
 
-// Formules VIP et Entreprise : vue d'ensemble de la scolarité et du recouvrement.
+// Vue d'ensemble de la scolarité et du recouvrement.
 export default function Analyses() {
   const [donnees, setDonnees] = useState(null)
   const [erreur, setErreur] = useState(null)
@@ -79,7 +79,7 @@ export default function Analyses() {
         </section>
       </div>
 
-      <section className="card" style={{ marginTop: 16 }}>
+      <section className="card u-margin-top-16">
         <div className="card-header"><h2>Absences par classe</h2></div>
         <div className="card-body table-wrapper">
           <table className="table">

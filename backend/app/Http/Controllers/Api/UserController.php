@@ -42,16 +42,6 @@ class UserController extends Controller
 
     public function store(UserRequest $request): JsonResponse
     {
-        // Limite d'utilisateurs selon la formule (illimité pour Entreprise).
-        $tenant = $request->user()->etablissement;
-        $max = $tenant?->maxUtilisateurs();
-        if ($max !== null && User::where('etablissement_id', $tenant->id)->where('role', '!=', 'parent')->count() >= $max && $request->input('role') !== 'parent') {
-            return response()->json([
-                'message' => "Limite de {$max} utilisateurs atteinte pour votre formule. Passez à une formule supérieure pour en ajouter.",
-                'code' => 'limite_utilisateurs',
-            ], 403);
-        }
-
         $data = $request->validated();
         $data['password'] = Hash::make($data['password']);
         $this->verifierFormulePermissions($request, $data['permissions'] ?? []);
@@ -164,13 +154,6 @@ class UserController extends Controller
             return;
         }
 
-        $tenant = $request->user()->etablissement;
-        if ($tenant && ! in_array('permissions_granulaires', $tenant->fonctionnalites(), true)) {
-            throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
-                'message' => 'Les permissions personnalisées sont incluses dans la formule VIP.',
-                'code' => 'plan_insuffisant',
-            ], 403));
-        }
     }
 
     /** Remplace les permissions accordées à un compte par la liste donnée (codes du catalogue). */

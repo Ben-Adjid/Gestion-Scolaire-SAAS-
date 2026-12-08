@@ -29,6 +29,8 @@ class AuthController extends Controller
 
         if (! $user || ! Hash::check($request->validated('password'), $user->password)) {
             \Illuminate\Support\Facades\RateLimiter::hit($cleEchecs, 900);
+            AuditLogger::log($user, 'connexion_echec', 'authentification', $user?->id,
+                $user ? "Mot de passe incorrect pour {$user->name} ({$user->role})." : 'Tentative sur un compte inconnu.');
             throw ValidationException::withMessages([
                 'email' => ['Adresse e-mail ou mot de passe incorrect.'],
             ]);

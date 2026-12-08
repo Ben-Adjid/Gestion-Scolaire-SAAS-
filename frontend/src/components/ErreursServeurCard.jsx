@@ -36,7 +36,7 @@ export default function ErreursServeurCard() {
   const lignes = page?.data || []
 
   return (
-    <section className="card" style={{ marginBottom: 16 }}>
+    <section className="card u-margin-bottom-16">
       <div className="card-header">
         <h2>Erreurs serveur</h2>
         <span className="muted">Regroupées par origine ; une alerte e-mail par heure au plus en production</span>
@@ -65,9 +65,9 @@ export default function ErreursServeurCard() {
                     <td className="cell-muted">{e.derniere_fois ? new Date(e.derniere_fois).toLocaleString('fr-FR') : '—'}</td>
                     <td>
                       <strong>{e.classe.split('\\').pop()}</strong>
-                      <div className="cell-muted" style={{ fontSize: 13 }}>{e.message}</div>
+                      <div className="cell-muted u-font-size-13">{e.message}</div>
                     </td>
-                    <td className="cell-muted" style={{ fontSize: 12 }}>
+                    <td className="cell-muted u-font-size-12">
                       {e.fichier}:{e.ligne}
                       {e.url && <div>{e.methode} /{e.url}</div>}
                     </td>
@@ -82,7 +82,7 @@ export default function ErreursServeurCard() {
           </div>
         )}
         {page && page.last_page > 1 && (
-          <div className="toolbar" style={{ marginTop: 12, justifyContent: 'flex-end' }}>
+          <div className="toolbar u-margin-top-12 u-justify-content-flex-end">
             <button type="button" className="btn btn--ghost btn--sm" disabled={numero <= 1} onClick={() => setNumero((n) => n - 1)}>Précédent</button>
             <span className="muted">Page {page.current_page} sur {page.last_page}</span>
             <button type="button" className="btn btn--ghost btn--sm" disabled={numero >= page.last_page} onClick={() => setNumero((n) => n + 1)}>Suivant</button>

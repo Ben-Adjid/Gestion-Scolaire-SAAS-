@@ -6,20 +6,23 @@ import EmptyState from '../components/EmptyState'
 import Alert from '../components/Alert'
 import { Field, Input, Textarea } from '../components/Field'
 import { useToast } from '../components/Toast'
+import { useDialogue } from '../components/DialogueProvider'
 import { useAuth } from '../context/AuthContext'
+import { aLeRole } from '../utils/roles'
 
 const PEUT_PUBLIER = ['admin', 'proviseur']
 
 // Fil d'actualité : annonces, sorties et événements de l'établissement.
 export default function Actualites() {
   const toast = useToast()
+  const demander = useDialogue()
   const { user } = useAuth()
   const [items, setItems] = useState(null)
   const [erreur, setErreur] = useState(null)
   const [titre, setTitre] = useState('')
   const [contenu, setContenu] = useState('')
   const [envoi, setEnvoi] = useState(false)
-  const publie = PEUT_PUBLIER.includes(user?.role)
+  const publie = aLeRole(user?.role, PEUT_PUBLIER)
 
   const charger = () => client.get('/actualites').then((res) => setItems(res.data)).catch((e) => setErreur(e.message))
 
@@ -44,7 +47,7 @@ export default function Actualites() {
   }
 
   const supprimer = async (item) => {
-    if (!window.confirm(`Supprimer la publication « ${item.titre} » ?`)) return
+    if (!(await demander({ titre: 'Supprimer la publication', message: `Supprimer la publication « ${item.titre} » ?`, libelleOui: 'Supprimer', dangereux: true }))) return
     try {
       await client.delete(`/actualites/${item.id}`)
       toast.success('Publication supprimée.')

@@ -24,15 +24,4 @@ class AlerteSanteTest extends TestCase
 
         Mail::assertQueued(AlerteSanteEcole::class, fn ($m) => $m->hasTo('plateforme@test.com') && str_contains($m->render(), 'Endormie'));
     }
-
-    public function test_une_ecole_suspendue_ne_declenche_aucune_alerte(): void
-    {
-        Mail::fake();
-        User::factory()->create(['role' => 'super_admin', 'etablissement_id' => null, 'email' => 'plateforme2@test.com']);
-        Etablissement::create(['nom' => 'Suspendue', 'plan' => 'standard', 'statut_abonnement' => 'suspendu']);
-
-        $this->artisan('sante:alertes')->assertSuccessful();
-
-        Mail::assertNotQueued(AlerteSanteEcole::class, fn ($m) => str_contains($m->render(), 'Suspendue'));
-    }
-}
+}

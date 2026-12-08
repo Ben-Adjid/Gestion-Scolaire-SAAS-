@@ -57,7 +57,7 @@ class CreerSuperAdmin extends Command
             'password' => Hash::make($motDePasse),
             'role' => 'super_admin',
             'telephone' => $telephone !== '' ? $telephone : null,
-            'etablissement_id' => null,
+            'etablissement_id' => \App\Models\Etablissement::query()->orderBy('id')->value('id'),
             'email_verified_at' => now(),
         ]);
 

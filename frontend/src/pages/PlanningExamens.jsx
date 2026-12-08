@@ -6,7 +6,9 @@ import EmptyState from '../components/EmptyState'
 import Alert from '../components/Alert'
 import { Field, Input, Select } from '../components/Field'
 import { useToast } from '../components/Toast'
+import { useDialogue } from '../components/DialogueProvider'
 import { useAuth } from '../context/AuthContext'
+import { aLeRole } from '../utils/roles'
 
 const VIDE = { classe_id: '', matiere_id: '', date: '', heure_debut: '08:00', duree_minutes: 120, salle: '' }
 const liste = (reponse) => reponse.data.data ?? reponse.data
@@ -15,6 +17,7 @@ const PEUT_MODIFIER = ['admin', 'proviseur', 'censeur']
 // Planning des examens : consultation pour l'équipe, saisie pour la direction.
 export default function PlanningExamens() {
   const toast = useToast()
+  const demander = useDialogue()
   const { user } = useAuth()
   const [epreuves, setEpreuves] = useState(null)
   const [classes, setClasses] = useState([])
@@ -22,7 +25,7 @@ export default function PlanningExamens() {
   const [form, setForm] = useState(VIDE)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(null)
-  const peutModifier = PEUT_MODIFIER.includes(user?.role)
+  const peutModifier = aLeRole(user?.role, PEUT_MODIFIER)
 
   const charger = () => client.get('/planning-examens').then((res) => setEpreuves(res.data)).catch((e) => setErreur(e.message))
 
@@ -51,7 +54,7 @@ export default function PlanningExamens() {
   }
 
   const supprimer = async (epreuve) => {
-    if (!window.confirm('Supprimer cette épreuve du planning ?')) return
+    if (!(await demander({ titre: 'Supprimer l’épreuve', message: 'Supprimer cette épreuve du planning ?', libelleOui: 'Supprimer', dangereux: true }))) return
     try {
       await client.delete(`/planning-examens/${epreuve.id}`)
       toast.success('Épreuve supprimée.')

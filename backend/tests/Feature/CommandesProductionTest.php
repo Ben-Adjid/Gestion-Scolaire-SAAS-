@@ -31,7 +31,8 @@ class CommandesProductionTest extends TestCase
 
         $compte = User::withoutGlobalScopes()->where('email', 'root@plateforme.test')->firstOrFail();
         $this->assertSame('super_admin', $compte->role);
-        $this->assertNull($compte->etablissement_id);
+        // Le super administrateur est rattaché à l'établissement unique de la plateforme.
+        $this->assertSame(\App\Models\Etablissement::query()->orderBy('id')->value('id'), $compte->etablissement_id);
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('MotDePasseSolide-2026', $compte->password));
     }
 

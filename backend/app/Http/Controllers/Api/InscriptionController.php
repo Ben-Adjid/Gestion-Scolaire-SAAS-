@@ -166,10 +166,32 @@ class InscriptionController extends Controller
         AuditLogger::log($request->user(), 'création', 'inscriptions', $inscription->id,
             "Inscription d'un élève en {$inscription->classe->nom}");
 
+        // Frais d'inscription encaissés à l'école : frais dédié, puis encaissement avec reçu numéroté.
+        $paiement = null;
+        if (filled($data['frais_inscription'] ?? null)) {
+            $frais = \App\Models\FraisScolaire::create([
+                'etudiant_id' => $inscription->etudiant_id,
+                'etablissement_id' => $request->user()->etablissement_id,
+                'libelle' => "Frais d'inscription",
+                'montant' => $data['frais_inscription'],
+                'annee_scolaire' => $data['annee_scolaire'],
+                'date_echeance' => $data['date_inscription'],
+            ]);
+
+            $paiement = \App\Services\Encaissement::enregistrer($frais, [
+                'montant' => $data['frais_inscription'],
+                'date_paiement' => $data['date_inscription'],
+                'mode' => $data['mode_frais_inscription'],
+                'payeur_nom' => $data['payeur_frais_inscription'] ?? null,
+                'reference' => $data['reference_frais_inscription'] ?? null,
+            ], $request->user());
+        }
+
         return response()->json([
             'message' => 'Inscription enregistrée avec succès.',
             'inscription' => $inscription->load(['etudiant', 'classe']),
             'compte_parent' => $compteParent,
+            'paiement' => $paiement ? ['id' => $paiement->id, 'numero_recu' => $paiement->numero_recu, 'montant' => (float) $paiement->montant] : null,
         ], 201);
     }
 

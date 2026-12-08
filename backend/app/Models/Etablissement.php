@@ -10,31 +10,9 @@ class Etablissement extends Model
 {
     use HasFactory;
 
-    protected $appends = ['plan_label', 'fonctionnalites', 'jours_restants', 'pays_info', 'en_periode_de_grace', 'acces_jusqu_au'];
-
-    /** Vrai pendant la période de grâce (échu, accès encore ouvert). Exposé à l'école pour son bandeau. */
-    public function getEnPeriodeDeGraceAttribute(): bool
-    {
-        return $this->enPeriodeDeGrace();
-    }
-
-    /** Date (AAAA-MM-JJ) jusqu'à laquelle l'école garde l'accès. */
-    public function getAccesJusquAuAttribute(): ?string
-    {
-        return $this->finAcces()?->format('Y-m-d');
-    }
-
-    /**
-     * Jours avant la fin de l'abonnement (négatif si dépassé, null si pas de date).
-     * Sert au bandeau d'alerte du tableau de bord.
-     */
-    public function getJoursRestantsAttribute(): ?int
-    {
-        return $this->abonnement_fin ? (int) today()->diffInDays($this->abonnement_fin, false) : null;
-    }
+    protected $appends = ['pays_info'];
 
     protected $fillable = [
-        'groupe_scolaire_id',
         'nom',
         'pays',
         'devise',
@@ -51,30 +29,27 @@ class Etablissement extends Model
         'bulletin_mention',
         'bulletin_afficher_rang',
         'bulletin_couleur',
+        'recu_prefixe',
+        'recu_afficher_logo',
+        'recu_signature_path',
+        'recu_rib',
+        'recu_mentions',
+        'frais_inscription_niveaux',
         'logo_path',
         'couleur_principale',
         'latitude',
         'longitude',
         'rayon_pointage',
-        // Champs SaaS
-        'plan',
-        'statut_abonnement',
-        'abonnement_debut',
-        'abonnement_fin',
     ];
 
     protected $casts = [
-        'latitude'       => 'float',
+        'latitude' => 'float',
         'bulletin_afficher_rang' => 'boolean',
-        'longitude'      => 'float',
+        'recu_afficher_logo' => 'boolean',
+        'frais_inscription_niveaux' => 'array',
+        'longitude' => 'float',
         'rayon_pointage' => 'integer',
-        'abonnement_fin' => 'date',
-        'abonnement_debut' => 'date',
     ];
-
-    /** Jours de tolérance après la date de fin : l'école reste accessible, puis l'accès est suspendu. */
-    public const DELAI_GRACE_JOURS = 3;
-
 
     // ── Relations ──────────────────────────────────────
 
@@ -100,47 +75,6 @@ class Etablissement extends Model
 
     // ── Helpers ────────────────────────────────────────
 
-    /** Vérifie si l'abonnement est actif : jusqu'à la fin de la période de grâce incluse. */
-    public function isActif(): bool
-    {
-        return in_array($this->statut_abonnement, ['actif', 'essai'], true)
-            && (! $this->abonnement_fin || ! $this->finAcces()->isBefore(today()));
-    }
-
-    /** Dernier jour où l'école a encore accès : date de fin + délai de grâce. */
-    public function finAcces(): ?\Illuminate\Support\Carbon
-    {
-        return $this->abonnement_fin?->copy()->addDays(self::DELAI_GRACE_JOURS);
-    }
-
-    /** Vrai après la date de fin, pendant la période de grâce : l'école est alertée mais reste accessible. */
-    public function enPeriodeDeGrace(): bool
-    {
-        return in_array($this->statut_abonnement, ['actif', 'essai'], true)
-            && $this->abonnement_fin !== null
-            && $this->abonnement_fin->isBefore(today())
-            && ! $this->finAcces()->isBefore(today());
-    }
-
-    /** Retourne le libellé du plan. */
-    public function getPlanLabelAttribute(): string
-    {
-        return config('plans.plans.'.$this->planCode().'.libelle', 'Standard');
-    }
-
-    /** Nombre maximal d'utilisateurs de la formule (null = illimité). */
-    public function maxUtilisateurs(): ?int
-    {
-        return config('plans.plans.'.$this->planCode().'.max_utilisateurs');
-    }
-
-    public function planCode(): string
-    {
-        return array_key_exists((string) $this->plan, config('plans.plans', []))
-            ? (string) $this->plan
-            : config('plans.defaut');
-    }
-
     /** Code pays reconnu (catalogue config/pays.php), sinon le pays par défaut. */
     public function paysCode(): string
     {
@@ -159,16 +93,5 @@ class Etablissement extends Model
     public function monnaie(): string
     {
         return $this->pays_info['monnaie'] ?? 'FCFA';
-    }
-
-    /** Fonctionnalités incluses dans le plan de l'établissement. */
-    public function fonctionnalites(): array
-    {
-        return config('plans.plans.'.$this->planCode().'.fonctionnalites', []);
-    }
-
-    public function getFonctionnalitesAttribute(): array
-    {
-        return $this->fonctionnalites();
     }
 }

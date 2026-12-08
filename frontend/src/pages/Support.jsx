@@ -48,7 +48,7 @@ export default function Support() {
 
   return (
     <div>
-      <PageHeader title="Support prioritaire" subtitle="Une question urgente ? Nous répondons en priorité aux formules Entreprise." />
+      <PageHeader title="Support" subtitle="Une question ? Écrivez à l’équipe de la plateforme." />
 
       {erreur && <Alert>{erreur}</Alert>}
 
@@ -73,7 +73,7 @@ export default function Support() {
         </div>
       </form>
 
-      <section className="card" style={{ marginTop: 16 }}>
+      <section className="card u-margin-top-16">
         <div className="card-header"><h2>Mes demandes</h2></div>
         <div className="card-body">
           {demandes?.length === 0 && <EmptyState title="Aucune demande" description="Vos demandes et leurs réponses apparaîtront ici." />}

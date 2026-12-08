@@ -7,6 +7,7 @@ import EmptyState from '../components/EmptyState'
 import Alert from '../components/Alert'
 import { Field, Input, Select } from '../components/Field'
 import { useToast } from '../components/Toast'
+import { useDialogue } from '../components/DialogueProvider'
 import { formatMontant, monnaie } from '../utils/pays'
 
 const CATEGORIES = {
@@ -57,6 +58,7 @@ function Camembert({ parts, total }) {
 // Dépenses de l'établissement (Entreprise) : saisie, liste, répartition et résultat net.
 export default function Depenses() {
   const toast = useToast()
+  const demander = useDialogue()
 
   const exporterExcel = () => {
     client.get('/depenses/export', { responseType: 'blob' })
@@ -97,7 +99,7 @@ export default function Depenses() {
   }
 
   const supprimer = async (d) => {
-    if (!window.confirm(`Supprimer la dépense « ${d.libelle} » ?`)) return
+    if (!(await demander({ titre: 'Supprimer la dépense', message: `Supprimer la dépense « ${d.libelle} » ?`, libelleOui: 'Supprimer', dangereux: true }))) return
     try {
       await client.delete(`/depenses/${d.id}`)
       toast.success('Dépense supprimée.')
@@ -114,7 +116,7 @@ export default function Depenses() {
   return (
     <div>
       <PageHeader title="Dépenses & résultat" subtitle="Salaires, fournitures, maintenance : à mettre en face des frais perçus." />
-      <div className="toolbar" style={{ justifyContent: 'flex-end', marginBottom: 12 }}>
+      <div className="toolbar u-justify-content-flex-end u-margin-bottom-12">
         <button type="button" className="btn btn--ghost" onClick={exporterExcel}>Exporter les dépenses (Excel)</button>
       </div>
       {erreur && <Alert>{erreur}</Alert>}
@@ -127,7 +129,7 @@ export default function Depenses() {
         </div>
       )}
 
-      <section className="card" style={{ marginBottom: 16 }}>
+      <section className="card u-margin-bottom-16">
         <div className="card-header"><h2>Répartition</h2></div>
         <div className="card-body">
           <Camembert parts={synthese?.depenses?.par_categorie || []} total={synthese?.depenses?.total || 0} />

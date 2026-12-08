@@ -33,12 +33,6 @@ class CompteParentService
         ];
     }
 
-    /** L'espace parent fait-il partie de la formule de l'école de l'élève ? */
-    public function disponible(Etudiant $etudiant): bool
-    {
-        return in_array('espace_parent', $etudiant->etablissement?->fonctionnalites() ?? [], true);
-    }
-
     /**
      * Relie l'élève à son parent, en créant le compte au besoin.
      *
@@ -46,7 +40,7 @@ class CompteParentService
      */
     public function rattacher(Etudiant $etudiant, ?array $donnees, ?User $agent): ?array
     {
-        if (! $donnees || blank($donnees['nom'] ?? null) || ! $this->disponible($etudiant)) {
+        if (! $donnees || blank($donnees['nom'] ?? null) ) {
             return null;
         }
 

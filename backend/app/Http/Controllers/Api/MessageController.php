@@ -143,9 +143,6 @@ class MessageController extends Controller
      */
     private function destinatairesParent(User $sender, array $validated): Collection
     {
-        abort_unless(in_array('espace_parent', $sender->etablissement?->fonctionnalites() ?? [], true), 403,
-            "La messagerie avec l'administration est incluse dans la formule VIP.");
-
         $admins = User::where('role', 'admin')->where('etablissement_id', $sender->etablissement_id);
 
         if (! empty($validated['recipient_id'])) {

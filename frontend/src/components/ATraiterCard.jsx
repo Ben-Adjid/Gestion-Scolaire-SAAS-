@@ -17,7 +17,7 @@ export default function ATraiterCard() {
   if (erreur || !donnees) return null
 
   return (
-    <section className="card" style={{ marginBottom: 16 }}>
+    <section className="card u-margin-bottom-16">
       <div className="card-header">
         <h2>À traiter aujourd’hui</h2>
         <span className="muted">{donnees.total} action(s) en attente</span>

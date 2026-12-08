@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+﻿import { Link } from 'react-router-dom'
 import Logo, { LogoMarque } from '../components/Logo'
 
 // Coordonnées affichées dans le pied de page. Renseignez-les avant la mise en ligne : rien n’est affiché si elles sont vides.
@@ -8,54 +8,6 @@ const CONTACT = {
   whatsapp: '221770000000',
   horaires: 'Support du lundi au samedi, de 8h à 18h GMT',
 }
-
-// Tarifs et périmètre alignés sur config/plans.php (prix mensuels en FCFA).
-const FORMULES = [
-  {
-    cle: 'standard',
-    nom: 'Standard',
-    prix: '25 000',
-    pour: 'Pour démarrer sereinement.',
-    utilisateurs: 'Jusqu’à 10 utilisateurs',
-    inclus: [
-      'Élèves, classes et inscriptions',
-      'Notes, bulletins et tableau d’honneur',
-      'Frais scolaires, paiements et reçus',
-      'Emploi du temps, présences et messagerie',
-      'Relances et notifications aux parents',
-    ],
-  },
-  {
-    cle: 'vip',
-    nom: 'VIP',
-    prix: '50 000',
-    pour: 'Le plus choisi par les établissements.',
-    utilisateurs: 'Jusqu’à 25 utilisateurs',
-    recommandee: true,
-    inclus: [
-      'Tout le plan Standard',
-      'Pointage et présence des enseignants',
-      'Export comptable et analyses avancées',
-      'Conseil de classe et alertes',
-      'Espace parents et cahier de texte',
-      'Bulletins personnalisés',
-    ],
-  },
-  {
-    cle: 'entreprise',
-    nom: 'Entreprise',
-    prix: '100 000',
-    pour: 'Pour les groupes et les réseaux d’écoles.',
-    utilisateurs: 'Utilisateurs illimités',
-    inclus: [
-      'Tout le plan VIP',
-      'Plusieurs sites sous un même groupe',
-      'Personnalisation de l’espace de l’école',
-      'Comptabilité avancée et archivage',
-      'Accès API et support prioritaire',
-    ],
-  },
-]
 
 const FONCTIONNALITES = [
   {
@@ -93,7 +45,6 @@ export default function Landing() {
 
           <nav className="vitrine-liens" aria-label="Navigation principale">
             <a href="#fonctionnalites">Fonctionnalités</a>
-            <a href="#tarifs">Tarifs</a>
             <a href="#application">Application mobile</a>
             <Link to="/cgu">CGU</Link>
           </nav>
@@ -104,7 +55,6 @@ export default function Landing() {
             <summary>Menu</summary>
             <nav aria-label="Navigation mobile">
               <a href="#fonctionnalites">Fonctionnalités</a>
-              <a href="#tarifs">Tarifs</a>
               <a href="#application">Application mobile</a>
               <Link to="/cgu">CGU</Link>
             </nav>
@@ -170,34 +120,6 @@ export default function Landing() {
                 </article>
               ))}
             </div>
-          </div>
-        </section>
-
-        <section id="tarifs" className="vitrine-section vitrine-section--ardoise">
-          <div className="vitrine-container">
-            <p className="vitrine-surtitre">Tarifs</p>
-            <h2>Une formule claire, sans frais cachés</h2>
-            <p className="vitrine-lead">Tarifs mensuels en FCFA. Une formule s’active après un échange avec la plateforme.</p>
-            <div className="vitrine-tarifs">
-              {FORMULES.map((f) => (
-                <article key={f.cle} className={`vitrine-prix ${f.recommandee ? 'vitrine-prix--vedette' : ''}`}>
-                  {f.recommandee && <span className="vitrine-prix-badge">Recommandé</span>}
-                  <h3>{f.nom}</h3>
-                  <p className="vitrine-prix-montant">{f.prix} <span>FCFA / mois</span></p>
-                  <p className="vitrine-prix-pour">{f.pour}</p>
-                  <ul>
-                    {f.inclus.map((i) => <li key={i}>{i}</li>)}
-                  </ul>
-                  <p className="vitrine-prix-utilisateurs">{f.utilisateurs}</p>
-                  <Link to="/login" className={`vitrine-btn ${f.recommandee ? 'vitrine-btn--primaire' : 'vitrine-btn--secondaire'} vitrine-btn--bloc`}>
-                    Choisir {f.nom}
-                  </Link>
-                </article>
-              ))}
-            </div>
-            <p className="vitrine-modes">
-              <strong>Modes de règlement acceptés :</strong> {MODES.join(' · ')}
-            </p>
           </div>
         </section>
 

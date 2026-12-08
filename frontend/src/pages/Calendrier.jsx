@@ -6,7 +6,9 @@ import EmptyState from '../components/EmptyState'
 import Alert from '../components/Alert'
 import { Field, Input, Select, Textarea } from '../components/Field'
 import { useToast } from '../components/Toast'
+import { useDialogue } from '../components/DialogueProvider'
 import { useAuth } from '../context/AuthContext'
+import { aLeRole } from '../utils/roles'
 
 const TYPES = { rentree: 'Rentrée', conge: 'Congé', examen: 'Examen', reunion: 'Réunion', autre: 'Autre' }
 const VIDE = { titre: '', type: 'autre', date_debut: '', date_fin: '', description: '' }
@@ -15,12 +17,13 @@ const PEUT_MODIFIER = ['admin', 'proviseur']
 // Calendrier scolaire : rentrée, congés, examens et réunions de l'année.
 export default function Calendrier() {
   const toast = useToast()
+  const demander = useDialogue()
   const { user } = useAuth()
   const [evenements, setEvenements] = useState(null)
   const [form, setForm] = useState(VIDE)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState(null)
-  const peutModifier = PEUT_MODIFIER.includes(user?.role)
+  const peutModifier = aLeRole(user?.role, PEUT_MODIFIER)
 
   const charger = () => client.get('/calendrier').then((res) => setEvenements(res.data)).catch((e) => setErreur(e.message))
 
@@ -44,7 +47,7 @@ export default function Calendrier() {
   }
 
   const retirer = async (evenement) => {
-    if (!window.confirm(`Retirer « ${evenement.titre} » du calendrier ?`)) return
+    if (!(await demander({ titre: 'Retirer l’événement', message: `Retirer « ${evenement.titre} » du calendrier ?`, libelleOui: 'Retirer', dangereux: true }))) return
     try {
       await client.delete(`/calendrier/${evenement.id}`)
       toast.success('Événement retiré.')

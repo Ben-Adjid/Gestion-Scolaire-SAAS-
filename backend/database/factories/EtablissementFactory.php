@@ -13,8 +13,6 @@ class EtablissementFactory extends Factory
     {
         return [
             'nom' => $this->faker->unique()->company(),
-            'statut_abonnement' => 'actif',
-            'abonnement_fin' => null,
         ];
     }
 }

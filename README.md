@@ -65,9 +65,7 @@ Un systeme complet pour gerer tous les aspects d'un etablissement scolaire:
 ### Finance
 - Gestion des frais scolaires
 - Enregistrement des paiements (4 modes)
-- Paiements d'abonnement par Mobile Money ou virement : demande puis validation manuelle par la plateforme
-- Reçus de paiement des frais scolaires et d'abonnement
-- Paiement automatisé en ligne : non activé avant le choix du prestataire et l'intégration de son protocole
+- Reçus de paiement des frais scolaires, numérotés par établissement
 - Tracking des arrieres
 
 ### Communication
@@ -191,17 +189,9 @@ Voir DEPLOYMENT.md pour checklist complète avant production.
 
 ---
 
-## Paiements d'abonnement
+## Établissement unique
 
-Le renouvellement manuel permet à un administrateur d'établissement de choisir une formule, d'afficher les coordonnées configurées, de transmettre une référence et un justificatif privé. Le super-administrateur vérifie puis approuve ou refuse la demande. L'approbation seule active le plan et inscrit le paiement.
-
-Configurez les coordonnées dans `backend/.env` à partir de `backend/.env.example` :
-
-- `PAIEMENT_MOBILE_LIBELLE`, `PAIEMENT_MOBILE_NUMERO`, `PAIEMENT_MOBILE_TITULAIRE`
-- `PAIEMENT_BANQUE_NOM`, `PAIEMENT_BANQUE_TITULAIRE`, `PAIEMENT_BANQUE_COMPTE`, `PAIEMENT_BANQUE_IBAN`, `PAIEMENT_BANQUE_BIC`
-- `PAIEMENT_DEVISE` (XOF par défaut)
-
-Les coordonnées vides désactivent le mode correspondant. La passerelle hébergée et son webhook ne doivent pas être considérés opérationnels avant le choix du prestataire, l'intégration de son protocole spécifique et la configuration de ses secrets. Ne stockez aucun secret de production dans le dépôt.
+La plateforme gère un seul établissement, avec une seule équipe. Le super-administrateur de la plateforme a les mêmes accès que l'ensemble des rôles de l'école (administrateur, proviseur, enseignants, surveillants, secrétariat, comptable, parents en lecture), plus les outils de plateforme : annonces, support, journal et erreurs serveur. Il n'existe ni formules, ni abonnements, ni paiement en ligne : les frais scolaires sont encaissés par l'école et les reçus sont générés localement.
 
 ## Déploiement
 
@@ -223,7 +213,7 @@ Voir QUICKSTART.md pour solutions completes.
 
 ## État de livraison
 
-Le dépôt contient des modules métier, des contrôles d'accès, des tests et une procédure de paiement manuel des abonnements. La présence de tests ne garantit pas qu'ils passent dans chaque environnement. La passerelle de paiement automatisée, les coordonnées réelles, la configuration des services de production et la validation complète en préproduction restent à faire ; voir la section Déploiement.
+Le dépôt contient des modules métier, des contrôles d'accès et des tests. La présence de tests ne garantit pas qu'ils passent dans chaque environnement. La configuration des services de production et la validation complète en préproduction restent à faire ; voir la section Déploiement.
 
 ---
 

@@ -115,15 +115,4 @@ class CahierTexteEtChatboardTest extends TestCase
         ])->assertForbidden();
         $this->assertSame(1, Message::where('sender_id', $parent->id)->count());
     }
-
-    public function test_messagerie_parent_refusee_hors_formule_vip(): void
-    {
-        $standard = Etablissement::create(['nom' => 'Standard', 'plan' => 'standard', 'statut_abonnement' => 'actif']);
-        User::factory()->create(['role' => 'admin', 'etablissement_id' => $standard->id]);
-        $parent = User::factory()->create(['role' => 'parent', 'etablissement_id' => $standard->id]);
-        Sanctum::actingAs($parent);
-
-        $this->postJson('/api/messages', ['titre' => 'X', 'contenu' => 'Y', 'cible' => 'administration'])
-            ->assertForbidden();
-    }
-}
+}

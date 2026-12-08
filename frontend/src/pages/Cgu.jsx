@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+﻿import { Link } from 'react-router-dom'
 
 export const CGU_VERSION = '2026-11-19'
 
@@ -58,14 +58,7 @@ export default function Cgu() {
           depuis les comptes de son personnel.
         </p>
 
-        <h2>6. Abonnement</h2>
-        <p>
-          L’accès est ouvert pour la durée de l’abonnement choisi (formule Standard, VIP ou Entreprise). À l’échéance
-          sans renouvellement, l’accès est suspendu, sans suppression des données. Les tarifs et les fonctionnalités
-          de chaque formule sont ceux en vigueur au moment de la souscription.
-        </p>
-
-        <h2>7. Droit applicable et litiges</h2>
+        <h2>6. Droit applicable et litiges</h2>
         <p>
           Les présentes conditions sont régies par le droit applicable au siège de l’éditeur. En cas de litige, les
           parties recherchent d’abord une solution amiable. À défaut, le litige est porté devant les tribunaux

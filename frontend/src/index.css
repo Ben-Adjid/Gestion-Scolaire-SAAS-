@@ -335,6 +335,8 @@ textarea {
 .content {
   flex: 1;
   padding: 24px;
+  /* Espace réservé sous le bouton flottant de l'assistant : les boutons du bas restent accessibles. */
+  padding-bottom: 104px;
   max-width: 1280px;
   width: 100%;
   margin: 0 auto;
@@ -2220,28 +2222,6 @@ textarea.input {
   color: #C9D8D1;
 }
 
-/* ---------- Assistant IA ---------- */
-.assistant-fab {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  border: none;
-  background: linear-gradient(135deg, #1F5C4A, #C2703D);
-  color: #fff;
-  font-size: 24px;
-  cursor: pointer;
-  box-shadow: var(--shadow-lg);
-  z-index: 90;
-  transition: transform var(--transition);
-}
-
-.assistant-fab:hover {
-  transform: scale(1.08);
-}
-
 .assistant-panel {
   position: fixed;
   right: 24px;
@@ -2267,14 +2247,6 @@ textarea.input {
   background: linear-gradient(120deg, #1F5C4A, #C2703D);
   color: #fff;
   font-weight: 700;
-}
-
-.assistant-badge {
-  font-size: 11px;
-  font-weight: 600;
-  background: rgba(255, 255, 255, 0.2);
-  padding: 2px 8px;
-  border-radius: 999px;
 }
 
 .assistant-messages {
@@ -2859,8 +2831,7 @@ textarea.input {
 .tab:focus-visible,
 .chip:focus-visible,
 .page-btn:focus-visible,
-.view-btn:focus-visible,
-.assistant-fab:focus-visible {
+.view-btn:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
@@ -3504,40 +3475,6 @@ textarea.input {
 @media (max-width: 860px) {
 }
 
-/* ── Formules : verrouillage et mise à niveau ── */
-.badge--premium {
-  background: #FBEBDD;
-  color: #8A4A1F;
-  border: 1px solid #E9C7A8;
-  font-weight: 600;
-  margin-left: 6px;
-}
-.btn--locked,
-.btn--locked:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.upgrade-prompt {
-  max-width: 520px;
-  margin: 64px auto;
-  padding: 40px 32px;
-  text-align: center;
-  background: var(--surface, #fff);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-}
-.upgrade-prompt h2 {
-  margin: 12px 0 8px;
-  color: var(--text);
-}
-.upgrade-prompt p {
-  color: var(--text-muted);
-  margin-bottom: 20px;
-}
-.upgrade-icon {
-  font-size: 40px;
-}
-
 /* ── Formulaires : sections, grille et champs plus doux ── */
 .form-carte .card-body {
   padding: 24px;
@@ -3739,9 +3676,6 @@ textarea.input {
   justify-content: space-between;
   align-items: center;
 }
-.resume-verrouille {
-  border-style: dashed;
-}
 
 /* ── Justifications d'absence ── */
 .justification-carte {
@@ -3772,51 +3706,8 @@ textarea.input {
     grid-template-columns: 90px 1fr 48px;
   }
 }
-
-/* ── Bandeau d'échéance d'abonnement ── */
-.bandeau-abonnement {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  border-radius: var(--radius-sm);
-  background: var(--tint-warning);
-  border: 1px solid #fdba74;
-  color: #9a3412;
-  font-size: 0.92rem;
-}
-.bandeau-abonnement--urgent {
-  background: var(--tint-danger);
-  border-color: #fca5a5;
-  color: #991b1b;
-  animation: bandeau-pulse 2.4s ease-in-out infinite;
-}
 @keyframes bandeau-pulse {
   50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.12); }
-}
-
-/* ── Page de suspension ── */
-.suspension-page {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: linear-gradient(160deg, var(--primary-light), var(--bg));
-}
-.suspension-carte {
-  max-width: 460px;
-  padding: 40px 32px;
-  text-align: center;
-  background: var(--bg-card);
-  border-radius: 18px;
-  box-shadow: var(--shadow-lg);
-}
-.suspension-icone {
-  font-size: 44px;
-}
-.suspension-actions {
-  margin-top: 20px;
 }
 
 /* ── Permissions granulaires ── */
@@ -4724,9 +4615,6 @@ textarea.input {
 .assistant-fermer:hover {
   background: rgba(255, 255, 255, 0.32);
 }
-.assistant-fab {
-  z-index: 95;
-}
 @media (prefers-reduced-motion: reduce) {
   .assistant-panel--ouvert,
   .assistant-panel--ferme {
@@ -4956,41 +4844,13 @@ textarea.input {
   max-width: 100%;
 }
 
-/* ---------- Groupes scolaires (plateforme) ---------- */
-.groupe-bloc {
-  padding: 14px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.groupe-entete {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 6px;
-}
-
-.groupe-ajout,
-.groupe-creation {
-  display: flex;
-  gap: 12px;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
-
-.groupe-creation {
-  padding-top: 16px;
-  margin-top: 8px;
-  border-top: 1px solid var(--border);
-}
-
 /* ---------- Page d'accueil publique (sobre) ---------- */
 
 
 
 
 /* ---------- Surfaces sobres (dégradés décoratifs retirés) ---------- */
-.assistant-fab,
+
 .assistant-header {
   background: var(--primary);
 }
@@ -5143,78 +5003,7 @@ textarea.input {
   text-decoration: underline;
 }
 
-.abonnement-page {
-  max-width: 1080px;
-  margin: 0 auto;
-  min-height: 100vh;
-  padding: 24px;
-}
-
-.abonnement-paiement,
-.abonnement-historique {
-  margin-bottom: 18px;
-}
-
-.abonnement-total {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 12px 0 20px;
-  padding: 16px;
-  border-radius: var(--radius-sm);
-  background: var(--primary-light);
-}
-
-.abonnement-total strong {
-  color: var(--primary);
-  font-size: 20px;
-}
-
-.abonnement-coordonnees {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 16px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-}
-
-.abonnement-en-ligne {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 20px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
-.abonnement-en-ligne p,
-.abonnement-contact {
-  margin-top: 5px;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.abonnement-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 18px 0;
-}
-
-.demandes-abonnement-actions {
-  display: flex;
-  gap: 6px;
-}
-
 @media (max-width: 480px) {
-  .abonnement-page {
-    padding: 16px;
-  }
   .inscription-etape {
     grid-template-columns: 24px 1fr;
     column-gap: 7px;
@@ -5778,7 +5567,6 @@ textarea.input {
 .vitrine-btn--secondaire { background: #ffffff; color: var(--v-nuit); border-color: var(--v-nuit); }
 .vitrine-btn--secondaire:hover { background: var(--v-ardoise); }
 .vitrine-btn--compact { padding: 8px 14px; font-size: 14px; border-radius: 9px; }
-.vitrine-btn--bloc { width: 100%; margin-top: auto; }
 
 /* Navigation */
 .vitrine-nav { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.96); border-bottom: 1px solid var(--v-bord); }
@@ -5822,28 +5610,12 @@ textarea.input {
 
 /* Sections */
 .vitrine-section { padding: 64px 0; }
-.vitrine-section--ardoise { background: var(--v-ardoise); }
 
 /* Bento des fonctionnalités */
 .vitrine-bento { display: grid; gap: 16px; margin-top: 28px; grid-template-columns: 1fr; }
 .vitrine-carte { background: #ffffff; border: 1px solid var(--v-bord); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px; }
 .vitrine-carte p { margin: 0; color: var(--v-gris); font-size: 15px; }
 .vitrine-tag { align-self: flex-start; font-size: 12px; font-weight: 700; color: var(--v-or-texte); background: var(--v-or-clair); padding: 3px 10px; border-radius: 999px; }
-
-/* Tarifs */
-.vitrine-tarifs { display: grid; gap: 18px; grid-template-columns: 1fr; margin-top: 28px; }
-.vitrine-prix { position: relative; background: #ffffff; border: 1px solid var(--v-bord); border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 10px; }
-.vitrine-prix ul { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; gap: 8px; font-size: 15px; color: var(--v-gris); }
-.vitrine-prix li { padding-left: 24px; position: relative; }
-.vitrine-prix li::before { content: "\2713"; position: absolute; left: 0; color: var(--v-nuit); font-weight: 700; }
-.vitrine-prix-montant { margin: 4px 0 0; font-size: 2rem; font-weight: 800; color: var(--v-nuit); line-height: 1.1; }
-.vitrine-prix-montant span { font-size: 14px; font-weight: 600; color: var(--v-gris); }
-.vitrine-prix-pour { margin: 0; color: var(--v-gris); font-size: 15px; }
-.vitrine-prix-utilisateurs { margin: 0; font-size: 13px; color: var(--v-gris); }
-.vitrine-prix--vedette { border: 2px solid var(--v-nuit); box-shadow: 0 16px 36px rgba(0,38,100,.12); }
-.vitrine-prix-badge { position: absolute; top: -12px; left: 26px; background: var(--v-or); color: #ffffff; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
-.vitrine-modes { margin: 30px 0 0; text-align: center; font-size: 14px; color: var(--v-gris); }
-.vitrine-modes strong { color: var(--v-nuit); }
 
 /* Application mobile */
 .vitrine-pwa { display: grid; gap: 40px; align-items: center; }
@@ -5890,10 +5662,63 @@ textarea.input {
 @media (min-width: 960px) {
   .vitrine-hero-grille { grid-template-columns: 1.05fr 0.95fr; }
   .vitrine-pwa { grid-template-columns: 1.1fr 0.9fr; }
-  .vitrine-tarifs { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
   .vitrine-hero { padding: 64px 0 80px; }
 }
 
 @media (min-width: 1100px) {
   .vitrine-bento { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* ---------- Utilitaires (remplacent les anciens styles en ligne) ---------- */
+.u-align-items-center{align-items:center !important}
+.u-color-4b5563{color:#4b5563 !important}
+.u-cursor-pointer{cursor:pointer !important}
+.u-display-flex{display:flex !important}
+.u-display-none{display:none !important}
+.u-flex-1{flex:1 !important}
+.u-flex-wrap-wrap{flex-wrap:wrap !important}
+.u-font-size-0-95rem{font-size:0.95rem !important}
+.u-font-size-12{font-size:12px !important}
+.u-font-size-13{font-size:13px !important}
+.u-font-size-14{font-size:14px !important}
+.u-font-size-16{font-size:16px !important}
+.u-font-weight-600{font-weight:600 !important}
+.u-font-weight-700{font-weight:700 !important}
+.u-gap-10{gap:10px !important}
+.u-gap-12{gap:12px !important}
+.u-gap-6{gap:6px !important}
+.u-gap-8{gap:8px !important}
+.u-justify-content-flex-end{justify-content:flex-end !important}
+.u-line-height-1-6{line-height:1.6 !important}
+.u-margin-0-0-12px{margin:0 0 12px !important}
+.u-margin-4px-0-12px{margin:4px 0 12px !important}
+.u-margin-8px-0-0-18px{margin:8px 0 0 18px !important}
+.u-margin-8px-0-16px{margin:8px 0 16px !important}
+.u-margin-bottom-0-75rem{margin-bottom:0.75rem !important}
+.u-margin-bottom-10{margin-bottom:10px !important}
+.u-margin-bottom-12{margin-bottom:12px !important}
+.u-margin-bottom-14{margin-bottom:14px !important}
+.u-margin-bottom-16{margin-bottom:16px !important}
+.u-margin-left-6{margin-left:6px !important}
+.u-margin-left-8{margin-left:8px !important}
+.u-margin-left-auto{margin-left:auto !important}
+.u-margin-top-0{margin-top:0px !important}
+.u-margin-top-1-5rem{margin-top:1.5rem !important}
+.u-margin-top-10{margin-top:10px !important}
+.u-margin-top-12{margin-top:12px !important}
+.u-margin-top-16{margin-top:16px !important}
+.u-margin-top-20{margin-top:20px !important}
+.u-margin-top-8{margin-top:8px !important}
+.u-max-width-560{max-width:560px !important}
+.u-outline-none{outline:none !important}
+.u-padding-12px-20px{padding:12px 20px !important}
+.u-padding-12{padding:12px !important}
+.u-text-align-center{text-align:center !important}
+.u-transition-all-250ms-ease{transition:all 250ms ease !important}
+.u-white-space-pre-wrap{white-space:pre-wrap !important}
+.u-width-100{width:100px !important}
+.u-width-160{width:160px !important}
+.u-width-260{width:260px !important}
+.u-min-width-120 { min-width: 120px !important; }
+.u-margin-bottom-8 { margin-bottom: 8px !important; }
+.u-justify-content-between { justify-content: space-between !important; }

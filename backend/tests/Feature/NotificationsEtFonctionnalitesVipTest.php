@@ -90,22 +90,7 @@ class NotificationsEtFonctionnalitesVipTest extends TestCase
 
         Mail::assertQueued(NotificationParent::class, 1);
     }
-
-    public function test_presence_du_jour_reservee_au_vip_et_compte_les_absents(): void
-    {
-        Absence::create(['etudiant_id' => $this->eleve->id, 'date' => today()->toDateString(), 'type' => 'absence', 'justifie' => false]);
-        Sanctum::actingAs($this->admin);
-
-        $this->getJson('/api/presence-du-jour')
-            ->assertOk()
-            ->assertJsonPath('absents', 1)
-            ->assertJsonPath('retards', 0);
-
-        $standard = Etablissement::create(['nom' => 'Standard', 'plan' => 'standard', 'statut_abonnement' => 'actif']);
-        Sanctum::actingAs(User::factory()->create(['role' => 'admin', 'etablissement_id' => $standard->id]));
-        $this->getJson('/api/presence-du-jour')->assertForbidden();
-    }
-
+
     public function test_planning_des_examens_visible_par_le_parent_et_conflit_refuse(): void
     {
         $matiere = Matiere::factory()->create(['etablissement_id' => $this->vip->id]);

@@ -25,6 +25,11 @@ class InscriptionRequest extends FormRequest
             'date_inscription' => ['required', 'date'],
             'statut' => ['required', Rule::in(['active', 'terminee', 'annulee'])],
             'type' => ['required', Rule::in(['nouveau', 'ancien'])],
+            // Frais d'inscription encaissés à l'école au moment de l'inscription : reçu numéroté remis aux parents.
+            'frais_inscription' => ['nullable', 'numeric', 'min:1'],
+            'mode_frais_inscription' => ['required_with:frais_inscription', 'nullable', Rule::in(['especes', 'cheque'])],
+            'payeur_frais_inscription' => ['nullable', 'string', 'max:120'],
+            'reference_frais_inscription' => ['nullable', 'string', 'max:100'],
         ];
     }
 

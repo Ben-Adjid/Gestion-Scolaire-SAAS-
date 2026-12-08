@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
+﻿import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import MotDePasseOublie from './pages/MotDePasseOublie'
 import Reinitialiser from './pages/Reinitialiser'
 import ChangerMotDePasse from './pages/ChangerMotDePasse'
@@ -32,7 +32,6 @@ import PresenceEnseignants from './pages/PresenceEnseignants'
 import Messages from './pages/Messages'
 import SuperAdmin from './pages/SuperAdmin'
 import Spinner from './components/Spinner'
-import PlanRoute from './components/PlanRoute'
 import Justifications from './pages/Justifications'
 import Analyses from './pages/Analyses'
 import Personnalisation from './pages/Personnalisation'
@@ -53,10 +52,7 @@ import Depenses from './pages/Depenses'
 import Appels from './pages/Appels'
 import Calendrier from './pages/Calendrier'
 import Archives from './pages/Archives'
-import Groupe from './pages/Groupe'
 import CahierTexte from './pages/CahierTexte'
-import AbonnementSuspendu from './pages/AbonnementSuspendu'
-import Abonnement from './pages/Abonnement'
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
@@ -92,11 +88,11 @@ function RoleRoute({ roles, children }) {
   return children
 }
 
-// Sections de la plateforme : /super-admin (écoles), /super-admin/abonnements, /groupes, etc.
+// Outils de la plateforme : /super-admin/annonces, support, journal, erreurs.
 function SuperAdminRoute() {
   const { section } = useParams()
-  const sections = ['abonnements', 'groupes', 'annonces', 'support', 'journal', 'risque', 'erreurs']
-  return <SuperAdmin section={sections.includes(section) ? section : 'ecoles'} />
+  const sections = ['annonces', 'support', 'journal', 'erreurs', 'sante']
+  return <SuperAdmin section={sections.includes(section) ? section : 'annonces'} />
 }
 
 function HomeRedirect() {
@@ -124,18 +120,6 @@ export default function App() {
           </ProtectedRoute>
         }
       />
-      <Route path="/abonnement-suspendu" element={<AbonnementSuspendu />} />
-      <Route
-        path="/abonnement"
-        element={
-          <ProtectedRoute>
-            <RoleRoute roles={['admin']}>
-              <Abonnement />
-            </RoleRoute>
-          </ProtectedRoute>
-        }
-      />
-
       <Route
         path="/"
         element={
@@ -156,7 +140,7 @@ export default function App() {
         <Route
           path="enseignants"
           element={
-            <RoleRoute roles={['admin', 'proviseur', 'censeur']}>
+            <RoleRoute roles={['admin', 'proviseur']}>
               <Enseignants />
             </RoleRoute>
           }
@@ -173,9 +157,7 @@ export default function App() {
           path="etudiants/:id/suivi"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'censeur', 'cpe']}>
-              <PlanRoute feature="fiche_suivi">
                 <EtudiantSuivi />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -215,9 +197,7 @@ export default function App() {
           path="espace-parent"
           element={
             <RoleRoute roles={['parent']}>
-              <PlanRoute feature="espace_parent">
                 <EspaceParent />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -225,9 +205,7 @@ export default function App() {
           path="conseil-classe"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'censeur']}>
-              <PlanRoute feature="conseil_classe">
                 <ConseilClasse />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -275,9 +253,7 @@ export default function App() {
           path="pointer"
           element={
             <RoleRoute roles={['enseignant']}>
-              <PlanRoute feature="pointage_enseignants">
                 <Pointer />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -285,9 +261,7 @@ export default function App() {
           path="presence-enseignants"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'censeur']}>
-              <PlanRoute feature="pointage_enseignants">
                 <PresenceEnseignants />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -319,9 +293,7 @@ export default function App() {
           path="examens"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'censeur', 'enseignant']}>
-              <PlanRoute feature="classes_examen">
                 <ClassesExamen />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -329,16 +301,14 @@ export default function App() {
           path="dossiers-examen"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'censeur', 'cpe', 'secretaire']}>
-              <PlanRoute feature="dossiers_examen">
                 <DossiersExamen />
-              </PlanRoute>
             </RoleRoute>
           }
         />
         <Route
           path="appels"
           element={
-            <RoleRoute roles={['enseignant', 'admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'secretaire']}>
+            <RoleRoute roles={['enseignant', 'admin', 'censeur', 'cpe', 'surveillant']}>
               <Appels />
             </RoleRoute>
           }
@@ -347,9 +317,7 @@ export default function App() {
           path="depenses"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'gestionnaire', 'agent_comptable']}>
-              <PlanRoute feature="comptabilite_avancee">
                 <Depenses />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -365,9 +333,7 @@ export default function App() {
           path="calendrier"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire', 'gestionnaire', 'agent_comptable', 'responsable_it', 'parent']}>
-              <PlanRoute feature="calendrier_scolaire">
                 <Calendrier />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -375,19 +341,7 @@ export default function App() {
           path="archives"
           element={
             <RoleRoute roles={['admin']}>
-              <PlanRoute feature="archivage">
                 <Archives />
-              </PlanRoute>
-            </RoleRoute>
-          }
-        />
-        <Route
-          path="groupe"
-          element={
-            <RoleRoute roles={['admin']}>
-              <PlanRoute feature="multi_sites">
-                <Groupe />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -395,9 +349,7 @@ export default function App() {
           path="actualites"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire', 'gestionnaire', 'agent_comptable', 'responsable_it', 'parent']}>
-              <PlanRoute feature="fil_actualite">
                 <Actualites />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -405,9 +357,7 @@ export default function App() {
           path="planning-examens"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire']}>
-              <PlanRoute feature="planning_examens">
                 <PlanningExamens />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -415,9 +365,7 @@ export default function App() {
           path="mes-sorties"
           element={
             <RoleRoute roles={['parent']}>
-              <PlanRoute feature="espace_parent">
                 <SortiesParent />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -425,9 +373,7 @@ export default function App() {
           path="mes-notifications"
           element={
             <RoleRoute roles={['parent']}>
-              <PlanRoute feature="espace_parent">
                 <NotificationsParent />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -435,9 +381,7 @@ export default function App() {
           path="autorisations-sortie"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'secretaire']}>
-              <PlanRoute feature="espace_parent">
                 <AutorisationsSortie />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -445,9 +389,7 @@ export default function App() {
           path="mes-rendez-vous"
           element={
             <RoleRoute roles={['parent']}>
-              <PlanRoute feature="espace_parent">
                 <RendezVousParent />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -455,9 +397,7 @@ export default function App() {
           path="rendez-vous"
           element={
             <RoleRoute roles={['enseignant', 'admin', 'proviseur', 'censeur', 'cpe']}>
-              <PlanRoute feature="espace_parent">
                 <RendezVous />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -465,9 +405,7 @@ export default function App() {
           path="chatboard"
           element={
             <RoleRoute roles={['parent']}>
-              <PlanRoute feature="espace_parent">
                 <Chatboard />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -475,9 +413,7 @@ export default function App() {
           path="cahier-texte"
           element={
             <RoleRoute roles={['enseignant', 'admin', 'proviseur', 'censeur', 'parent']}>
-              <PlanRoute feature="cahier_texte">
                 <CahierTexte />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -493,9 +429,7 @@ export default function App() {
           path="justifications"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'censeur', 'cpe']}>
-              <PlanRoute feature="espace_parent">
                 <Justifications />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -503,9 +437,7 @@ export default function App() {
           path="analyses"
           element={
             <RoleRoute roles={['admin', 'proviseur', 'censeur']}>
-              <PlanRoute feature="analyses_avancees">
                 <Analyses />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -513,9 +445,7 @@ export default function App() {
           path="personnalisation"
           element={
             <RoleRoute roles={['admin']}>
-              <PlanRoute feature="personnalisation">
                 <Personnalisation />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -523,9 +453,7 @@ export default function App() {
           path="acces-api"
           element={
             <RoleRoute roles={['admin']}>
-              <PlanRoute feature="api">
                 <AccesApi />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -533,9 +461,7 @@ export default function App() {
           path="support"
           element={
             <RoleRoute roles={['admin', 'proviseur']}>
-              <PlanRoute feature="support_prioritaire">
                 <Support />
-              </PlanRoute>
             </RoleRoute>
           }
         />
@@ -543,9 +469,7 @@ export default function App() {
           path="audits"
           element={
             <RoleRoute roles={['admin', 'responsable_it', 'super_admin']}>
-              <PlanRoute feature="journal_export">
                 <Audits />
-              </PlanRoute>
             </RoleRoute>
           }
         />

@@ -74,7 +74,6 @@ class EtudiantController extends Controller
     /** Élève déjà inscrit : créer (ou relier) le compte de son parent. */
     public function compteParent(Request $request, Etudiant $etudiant, \App\Services\CompteParentService $comptes)
     {
-        abort_unless($comptes->disponible($etudiant), 403, 'L’espace parent est inclus dans la formule VIP.');
         $data = $request->validate(\App\Services\CompteParentService::regles() + ['parent' => ['required', 'array']]);
 
         $resultat = \Illuminate\Support\Facades\DB::transaction(fn () => $comptes->rattacher($etudiant, $data['parent'], $request->user()));

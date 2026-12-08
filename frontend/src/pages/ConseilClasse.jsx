@@ -75,8 +75,8 @@ export default function ConseilClasse() {
         subtitle="Synthèse des résultats par élève et procès-verbal du conseil."
       />
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="card-body" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+      <div className="card u-margin-bottom-16">
+        <div className="card-body u-display-flex u-gap-12 u-flex-wrap-wrap">
           <Field label="Classe" htmlFor="conseil-classe">
             <Select id="conseil-classe" value={classeId} onChange={(e) => setClasseId(e.target.value)}>
               <option value="">— Choisir une classe —</option>
@@ -104,7 +104,7 @@ export default function ConseilClasse() {
 
       {synthese && !loading && (
         <>
-          <div className="card" style={{ marginBottom: 16 }}>
+          <div className="card u-margin-bottom-16">
             <div className="card-header"><h2>Synthèse — {synthese.classe.nom}</h2></div>
             <div className="card-body">
               {synthese.eleves.length === 0 ? (
@@ -134,7 +134,7 @@ export default function ConseilClasse() {
             </div>
           </div>
 
-          <form className="card" style={{ marginBottom: 16 }} onSubmit={enregistrer}>
+          <form className="card u-margin-bottom-16" onSubmit={enregistrer}>
             <div className="card-header"><h2>Procès-verbal</h2></div>
             <div className="card-body">
               <Field label="Date du conseil" htmlFor="conseil-date" required>
@@ -164,7 +164,7 @@ export default function ConseilClasse() {
               ))}
             </ul>
             {pvAffiche && (
-              <pre className="pv-texte" style={{ whiteSpace: 'pre-wrap', marginTop: 16 }}>{pvAffiche}</pre>
+              <pre className="pv-texte u-white-space-pre-wrap u-margin-top-16">{pvAffiche}</pre>
             )}
           </div>
         </div>

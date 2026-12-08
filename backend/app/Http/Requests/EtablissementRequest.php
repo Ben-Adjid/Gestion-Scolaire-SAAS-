@@ -36,6 +36,12 @@ class EtablissementRequest extends FormRequest
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'rayon_pointage' => ['nullable', 'integer', 'between:20,1000'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            // Reçus de paiement : numérotation propre à l'école, logo, signature ou cachet, coordonnées de paiement, mentions.
+            'recu_prefixe' => ['nullable', 'regex:/^[A-Za-z0-9]{1,12}$/'],
+            'recu_afficher_logo' => ['nullable', 'boolean'],
+            'recu_rib' => ['nullable', 'string', 'max:500'],
+            'recu_mentions' => ['nullable', 'string', 'max:500'],
+            'recu_signature' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024'],
         ];
     }
 }

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { classesApi, dossierInscriptionApi, etudiantsApi, inscriptionsApi, telecharger } from '../api/endpoints'
+﻿import { useCallback, useEffect, useState } from 'react'
+import { classesApi, dossierInscriptionApi, etablissementApi, etudiantsApi, inscriptionsApi, telecharger } from '../api/endpoints'
 import PageHeader from '../components/PageHeader'
 import Modal from '../components/Modal'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -13,7 +13,6 @@ import { formatDate } from '../utils/format'
 import { ChampsParent, IdentifiantsParent, PARENT_VIDE, parentAEnvoyer } from '../components/CompteParent'
 import { useAuth } from '../context/AuthContext'
 import { useEtablissement } from '../context/EtablissementContext'
-import { aLaFonctionnalite } from '../utils/plans'
 
 const STATUTS = [
   { value: 'active', label: 'Active' },
@@ -86,13 +85,22 @@ export default function Inscriptions() {
   const [mode, setMode] = useState('nouveau')
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(EMPTY_NEW)
+  // Frais d'inscription encaissés à l'école au moment de l'inscription (facultatif) : reçu numéroté remis aux parents.
+  const FRAIS_VIDES = { montant: '', mode: 'especes', payeur: '', reference: '' }
+  const [fraisInscription, setFraisInscription] = useState(FRAIS_VIDES)
+  // Montants fixés par l'école pour chaque niveau ; proposés automatiquement quand une classe est choisie.
+  const [niveauxFrais, setNiveauxFrais] = useState({})
+  useEffect(() => {
+    const classe = classes.find((c) => String(c.id) === String(form.classe_id))
+    const montant = classe?.niveau && niveauxFrais[classe.niveau] ? String(niveauxFrais[classe.niveau]) : ''
+    setFraisInscription((prev) => ({ ...prev, montant }))
+  }, [form.classe_id, classes, niveauxFrais])
   const [formErrors, setFormErrors] = useState({})
   const [saving, setSaving] = useState(false)
 
-  // Compte parent créé à l'inscription (formules avec l'espace parent).
+  // Compte parent créé à l'inscription.
   const { user } = useAuth()
   const { etablissement } = useEtablissement()
-  const espaceParent = aLaFonctionnalite(user, etablissement, 'espace_parent')
   const [parent, setParent] = useState(PARENT_VIDE)
   const [parentsLies, setParentsLies] = useState([])
   const [identifiants, setIdentifiants] = useState(null)
@@ -112,6 +120,7 @@ export default function Inscriptions() {
   useEffect(() => {
     etudiantsApi.list({ per_page: 1000 }).then((res) => setEtudiants(res.data.data)).catch((err) => toast.error(err.message))
     classesApi.list({ per_page: 1000 }).then((res) => setClasses(res.data.data)).catch((err) => toast.error(err.message))
+    etablissementApi.show().then((res) => setNiveauxFrais(res.data.frais_inscription_niveaux || {})).catch(() => {})
   }, [toast])
 
   const fetchData = useCallback(async () => {
@@ -167,7 +176,7 @@ export default function Inscriptions() {
       setForm((prev) => ({ ...prev, etudiant_id: res.data.etudiant.id }))
       setDossier(dossierFrom(res.data.dossier))
       setParentsLies([])
-      if (espaceParent) etudiantsApi.parents(res.data.etudiant.id).then((r) => setParentsLies(r.data)).catch(() => {})
+      etudiantsApi.parents(res.data.etudiant.id).then((r) => setParentsLies(r.data)).catch(() => {})
       setDocFiles({ acte_naissance: null, bulletin: null, photo: null })
     } catch (err) {
       setLookupError(err.response?.data?.message || err.message)
@@ -283,6 +292,15 @@ export default function Inscriptions() {
       let message = 'Inscription enregistrée avec succès.'
       let compteParent = null
       let nomEleve = ''
+      let recuNumero = null
+      const fraisPayload = !editing && Number(fraisInscription.montant) > 0
+        ? {
+          frais_inscription: Number(fraisInscription.montant),
+          mode_frais_inscription: fraisInscription.mode,
+          payeur_frais_inscription: fraisInscription.payeur.trim() || undefined,
+          reference_frais_inscription: fraisInscription.reference.trim() || undefined,
+        }
+        : {}
 
       if (editing) {
         await inscriptionsApi.update(editing.id, { ...form, statut: editing.statut, type: editing.type })
@@ -298,10 +316,12 @@ export default function Inscriptions() {
           date_inscription: form.date_inscription,
           statut: 'active',
           type: 'nouveau',
-          parent: espaceParent ? parentAEnvoyer(parent) : undefined,
+          parent: parentAEnvoyer(parent),
+          ...fraisPayload,
         })
         etudiantId = res.data.inscription.etudiant_id
         compteParent = res.data.compte_parent
+        recuNumero = res.data.paiement?.numero_recu || null
         nomEleve = `${form.prenom} ${form.nom}`
         message = 'Élève inscrit avec succès.'
       } else {
@@ -312,9 +332,11 @@ export default function Inscriptions() {
           date_inscription: form.date_inscription,
           statut: 'active',
           type: 'ancien',
-          parent: espaceParent ? parentAEnvoyer(parent) : undefined,
+          parent: parentAEnvoyer(parent),
+          ...fraisPayload,
         })
         compteParent = res.data.compte_parent
+        recuNumero = res.data.paiement?.numero_recu || null
         nomEleve = `${lookupResult?.etudiant?.prenom || ''} ${lookupResult?.etudiant?.nom || ''}`
         message = 'Réinscription enregistrée avec succès.'
       }
@@ -325,13 +347,14 @@ export default function Inscriptions() {
         await saveDossier(etudiantId)
       }
 
-      toast.success(message)
+      toast.success(recuNumero ? `${message} Reçu n° ${recuNumero} émis.` : message)
+      setFraisInscription(FRAIS_VIDES)
       setPendingDossierEtudiantId(null)
       setModalOpen(false)
       if (compteParent) setIdentifiants({ ...compteParent, eleve: nomEleve.trim() })
       fetchData()
     } catch (err) {
-      setFormErrors(err.errors || {})
+      if (err.errors) setFormErrors(err.errors); else toast.error(err.message)
       if (Object.keys(err.errors || {}).some((champ) => ['nom', 'prenom', 'etudiant_id'].includes(champ) || champ.startsWith('parent.'))) {
         setEtape(1)
       }
@@ -521,7 +544,7 @@ export default function Inscriptions() {
         <form id="inscription-form" onSubmit={handleSubmit} noValidate>
           <div className="inscription-etapes" aria-label="Étapes du formulaire">
             <div className={`inscription-etape ${etape === 1 ? 'inscription-etape--active' : 'inscription-etape--done'}`}>
-              <span>1</span><strong>Élève</strong><small>{espaceParent ? 'Identité et parent' : 'Identité ou recherche'}</small>
+              <span>1</span><strong>Élève</strong><small>{'Identité et parent'}</small>
             </div>
             <div className={`inscription-etape ${etape === 2 ? 'inscription-etape--active' : ''}`}>
               <span>2</span><strong>Inscription</strong><small>Classe et documents</small>
@@ -576,7 +599,7 @@ export default function Inscriptions() {
                   </Select>
                 </Field>
               </div>
-              {espaceParent && <ChampsParent valeur={parent} onChange={setParent} erreurs={formErrors} />}
+              <ChampsParent valeur={parent} onChange={setParent} erreurs={formErrors} />
             </>
           )}
 
@@ -629,7 +652,7 @@ export default function Inscriptions() {
                   </div>
                 </div>
               )}
-              {espaceParent && lookupResult && (
+              {lookupResult && (
                 <ChampsParent valeur={parent} onChange={setParent} erreurs={formErrors} parentsLies={parentsLies} />
               )}
             </div>
@@ -637,8 +660,33 @@ export default function Inscriptions() {
 
           {etape === 2 && (
             <>
+          {!editing && (
+            <div className="card u-padding-12 u-margin-bottom-16">
+              <strong>Frais d’inscription encaissés à l’école (facultatif)</strong>
+              <p className="muted u-margin-4px-0-12px">
+                Si vous encaissez les frais maintenant, un reçu numéroté est remis aux parents par e-mail.
+              </p>
+              <div className="form-grid">
+                <Field label="Montant (FCFA)" htmlFor="frais-insc-montant">
+                  <Input id="frais-insc-montant" type="number" min="1" value={fraisInscription.montant} onChange={(e) => setFraisInscription({ ...fraisInscription, montant: e.target.value })} />
+                </Field>
+                <Field label="Mode de paiement" htmlFor="frais-insc-mode">
+                  <Select id="frais-insc-mode" value={fraisInscription.mode} onChange={(e) => setFraisInscription({ ...fraisInscription, mode: e.target.value })}>
+                    <option value="especes">Espèces</option>
+                    <option value="cheque">Chèque</option>
+                  </Select>
+                </Field>
+                <Field label="Payé par" htmlFor="frais-insc-payeur" hint="Facultatif. Par défaut : le parent de l’élève.">
+                  <Input id="frais-insc-payeur" value={fraisInscription.payeur} onChange={(e) => setFraisInscription({ ...fraisInscription, payeur: e.target.value })} />
+                </Field>
+                <Field label="Référence" htmlFor="frais-insc-ref" hint="Numéro du chèque, si besoin.">
+                  <Input id="frais-insc-ref" value={fraisInscription.reference} onChange={(e) => setFraisInscription({ ...fraisInscription, reference: e.target.value })} />
+                </Field>
+              </div>
+            </div>
+          )}
           {!editing && mode === 'ancien' && lookupResult && (
-            <div className="lookup-result" style={{ marginBottom: 16 }}>
+            <div className="lookup-result u-margin-bottom-16">
               <div className="lookup-result-head">
                 <div>
                   <strong>{lookupResult.etudiant.prenom} {lookupResult.etudiant.nom}</strong>
@@ -735,11 +783,11 @@ export default function Inscriptions() {
                 </label>
                 <label className="photo-upload-label">
                   {dossier[`${doc.key}_path`] ? 'Remplacer le fichier' : 'Téléverser'}
-                  <input
+                  <input className="u-display-none"
                     type="file"
                     accept={doc.key === 'photo' ? 'image/*' : 'image/*,.pdf'}
                     onChange={(e) => handleDocFile(doc.key, e)}
-                    style={{ display: 'none' }}
+                   
                   />
                 </label>
                 {docFiles[doc.key] && <span className="muted">{docFiles[doc.key].name}</span>}

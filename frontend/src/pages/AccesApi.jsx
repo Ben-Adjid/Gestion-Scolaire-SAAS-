@@ -6,10 +6,12 @@ import EmptyState from '../components/EmptyState'
 import Alert from '../components/Alert'
 import { Field, Input } from '../components/Field'
 import { useToast } from '../components/Toast'
+import { useDialogue } from '../components/DialogueProvider'
 
 // Formule Entreprise : création et révocation des clés d'accès à l'API.
 export default function AccesApi() {
   const toast = useToast()
+  const demander = useDialogue()
   const [cles, setCles] = useState(null)
   const [nom, setNom] = useState('')
   const [nouvelleCle, setNouvelleCle] = useState(null)
@@ -38,7 +40,7 @@ export default function AccesApi() {
   }
 
   const revoquer = async (cle) => {
-    if (!window.confirm(`Révoquer la clé « ${cle.name} » ? Les applications qui l'utilisent ne fonctionneront plus.`)) return
+    if (!(await demander({ titre: 'Révoquer la clé', message: `Révoquer la clé « ${cle.name} » ? Les applications qui l'utilisent ne fonctionneront plus.`, libelleOui: 'Révoquer', dangereux: true }))) return
     try {
       await apiTokensApi.revoquer(cle.id)
       toast.success('Clé révoquée.')
@@ -87,7 +89,7 @@ export default function AccesApi() {
         </div>
       </form>
 
-      <section className="card" style={{ marginTop: 16 }}>
+      <section className="card u-margin-top-16">
         <div className="card-header"><h2>Clés actives</h2></div>
         <div className="card-body">
           {cles?.length === 0 && <EmptyState title="Aucune clé" description="Créez une clé pour commencer à utiliser l’API." />}

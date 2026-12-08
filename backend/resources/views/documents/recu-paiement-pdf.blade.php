@@ -126,13 +126,29 @@
         <td style="width: 45%;">
             <div class="cachet">
                 <div>Pour acquit</div>
-                <div style="text-align: center; margin-top: 52px;">Cachet &amp; signature de l’établissement</div>
+                @if ($r['ecole']['signature'])
+                    <div style="text-align: center; margin-top: 8px;">
+                        <img src="{{ $r['ecole']['signature'] }}" style="max-width: 150px; max-height: 60px;" alt="">
+                    </div>
+                @else
+                    <div style="text-align: center; margin-top: 52px;">Cachet &amp; signature de l’établissement</div>
+                @endif
             </div>
         </td>
     </tr>
 </table>
 
+@if ($r['ecole']['rib'])
+    <div style="margin-top: 14px; font-size: 9px; border: 1px solid #e5e7eb; padding: 8px;">
+        <div class="petit">Coordonnées bancaires / paiement</div>
+        <div style="margin-top: 3px; white-space: pre-line;">{{ $r['ecole']['rib'] }}</div>
+    </div>
+@endif
+
 <div class="pied">
+    @if ($r['ecole']['mentions'])
+        <div style="margin-bottom: 4px; white-space: pre-line;">{{ $r['ecole']['mentions'] }}</div>
+    @endif
     Ce reçu est délivré à titre de justificatif de paiement officiel. Aucun duplicata ne sera fourni sans motif valable.
     <br>Édité le {{ now()->format('d/m/Y') }} — {{ $r['ecole']['nom'] }}
 </div>

@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import client from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useEtablissement } from '../context/EtablissementContext'
-import { aLaFonctionnalite } from '../utils/plans'
-import { PremiumBadge } from './PlanGate'
+import { aLeRole } from '../utils/roles'
 
 const ROLES = ['admin', 'proviseur', 'censeur', 'cpe', 'secretaire']
 const INTERVALLE_MS = 60000
@@ -13,34 +12,21 @@ export default function PresenceDuJour() {
   const { user } = useAuth()
   const { etablissement } = useEtablissement()
   const [donnees, setDonnees] = useState(null)
-  const roleConcerne = ROLES.includes(user?.role)
-  const ouvert = aLaFonctionnalite(user, etablissement, 'presence_temps_reel')
-
+  const roleConcerne = aLeRole(user?.role, ROLES)
   useEffect(() => {
-    if (!roleConcerne || !ouvert) return undefined
+    if (!roleConcerne) return undefined
     const charger = () => client.get('/presence-du-jour').then((res) => setDonnees(res.data)).catch(() => {})
     charger()
     const timer = setInterval(charger, INTERVALLE_MS)
     return () => clearInterval(timer)
-  }, [roleConcerne, ouvert])
+  }, [roleConcerne])
 
   if (!roleConcerne) return null
-
-  if (!ouvert) {
-    return (
-      <section className="card resume-verrouille" style={{ marginBottom: 16 }}>
-        <div className="card-body">
-          <strong>Présence du jour</strong> <PremiumBadge feature="presence_temps_reel" />
-          <p className="muted">Absents et retards en temps réel, classe par classe.</p>
-        </div>
-      </section>
-    )
-  }
 
   if (!donnees) return null
 
   return (
-    <section className="card presence-jour" style={{ marginBottom: 16 }}>
+    <section className="card presence-jour u-margin-bottom-16">
       <div className="card-header resume-entete">
         <h2>Présence du jour</h2>
         <span className="muted">Actualisé toutes les minutes</span>

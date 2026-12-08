@@ -10,13 +10,14 @@ import { useToast } from '../components/Toast'
 import { useAuth } from '../context/AuthContext'
 import { Field, Input, Select } from '../components/Field'
 import { formatDate } from '../utils/format'
+import { aLeRole } from '../utils/roles'
 
 const EMPTY_FORM = { etudiant_id: '', date: new Date().toISOString().slice(0, 10), type: 'absence', justifie: false, motif: '' }
 
 export default function Absences() {
   const toast = useToast()
   const { user } = useAuth()
-  const canEdit = ['admin', 'censeur', 'cpe'].includes(user?.role)
+  const canEdit = aLeRole(user?.role, ['admin', 'censeur', 'cpe'])
 
   const [items, setItems] = useState([])
   const [meta, setMeta] = useState(null)
@@ -111,7 +112,7 @@ export default function Absences() {
       fetchData()
       absencesApi.stats().then((res) => setStats(res.data)).catch(() => {})
     } catch (err) {
-      setFormErrors(err.errors || {})
+      if (err.errors) setFormErrors(err.errors); else toast.error(err.message)
     } finally {
       setSaving(false)
     }

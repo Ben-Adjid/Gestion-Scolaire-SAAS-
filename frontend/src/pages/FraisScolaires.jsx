@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import { classesApi, etudiantsApi, exportApi, fraisScolairesApi, telecharger } from '../api/endpoints'
 import RecuApercu from '../components/RecuApercu'
+import RapprochementFrais from '../components/RapprochementFrais'
 import { formatDate } from '../utils/format'
 import PageHeader from '../components/PageHeader'
 import Modal from '../components/Modal'
@@ -11,10 +12,10 @@ import Pagination from '../components/Pagination'
 import Alert from '../components/Alert'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../context/AuthContext'
-import { FeatureButton } from '../components/PlanGate'
 import { useEtablissement } from '../context/EtablissementContext'
 import { Field, Input, Select } from '../components/Field'
 import { formatMontant, monnaie } from '../utils/pays'
+import { aLeRole } from '../utils/roles'
 
 const MODES = [
   { value: 'especes', label: 'Espèces' },
@@ -39,7 +40,7 @@ export default function FraisScolaires() {
   const toast = useToast()
   const { user } = useAuth()
   const { etablissement } = useEtablissement()
-  const canEdit = ['admin', 'gestionnaire', 'agent_comptable'].includes(user?.role)
+  const canEdit = aLeRole(user?.role, ['admin', 'gestionnaire', 'agent_comptable'])
   // Année choisie par l'utilisateur ; à défaut, l'année en cours de l'école (connue après le chargement de l'école).
   const [anneeChoisie, setAnneeChoisie] = useState(null)
   const anneeAffichee = anneeChoisie ?? etablissement.annee_scolaire ?? ''
@@ -197,7 +198,7 @@ export default function FraisScolaires() {
       setModalOpen(false)
       fetchData()
     } catch (err) {
-      setFormErrors(err.errors || {})
+      if (err.errors) setFormErrors(err.errors); else toast.error(err.message)
     } finally {
       setSaving(false)
     }
@@ -275,9 +276,9 @@ export default function FraisScolaires() {
         onAction={canEdit ? openCreate : undefined}
         extra={
           <>
-            <FeatureButton feature="export_comptable" onClick={exporterCsv}>
+            <button type="button" className="btn btn--ghost" onClick={exporterCsv}>
               Exporter Excel
-            </FeatureButton>
+            </button>
             {canEdit && (
               <button type="button" className="btn btn--ghost" onClick={() => setBulkOpen(true)}>
                 Initialiser une classe
@@ -315,6 +316,10 @@ export default function FraisScolaires() {
           </>
         }
       />
+
+      {aLeRole(user?.role, ['admin', 'proviseur', 'gestionnaire', 'agent_comptable']) && (
+        <RapprochementFrais peutRelancer={aLeRole(user?.role, ['admin'])} annee={anneeAffichee} />
+      )}
 
       {stats && (
         <div className="stat-grid stat-grid--4">
@@ -377,7 +382,7 @@ export default function FraisScolaires() {
                       <tr key={item.id}>
                         <td className="cell-strong">
                           {item.etudiant?.prenom} {item.etudiant?.nom}
-                          <div className="muted" style={{ fontSize: 12 }}>{item.etudiant?.matricule}</div>
+                          <div className="muted u-font-size-12">{item.etudiant?.matricule}</div>
                         </td>
                         <td><span className="badge">{item.etudiant?.classe?.nom || '—'}</span></td>
                         <td>{money(item.montant_total)}</td>
@@ -385,15 +390,15 @@ export default function FraisScolaires() {
                         <td className={item.reste > 0 ? 'cell-danger' : ''}>{money(item.reste)}</td>
                         <td><span className={`badge ${s.cls}`}>{s.label}</span></td>
                         <td className="cell-actions">
-                          <FeatureButton feature="recus" className="btn btn--ghost btn--sm" onClick={() => ouvrirRecus(item)}>
+                          <button type="button" className="btn btn--ghost btn--sm" onClick={() => ouvrirRecus(item)}>
                             Reçus
-                          </FeatureButton>
+                          </button>
                           {canEdit && (
                             <>
                               {item.reste > 0 && (
-                                <FeatureButton feature="relances" className="btn btn--ghost btn--sm" onClick={() => relancerIndividuellement(item)}>
+                                <button type="button" className="btn btn--ghost btn--sm" onClick={() => relancerIndividuellement(item)}>
                                   Relancer
-                                </FeatureButton>
+                                </button>
                               )}
                               {Number(item.reste) > 0 ? (
                                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => openPaiement(item)}>
@@ -559,7 +564,7 @@ export default function FraisScolaires() {
         }
       >
         <form id="bulk-frais-form" onSubmit={handleBulkSubmit} noValidate>
-          <p className="field-hint" style={{ marginBottom: 14 }}>
+          <p className="field-hint u-margin-bottom-14">
             Crée automatiquement les frais de {anneeAffichee} pour tous les élèves de la classe qui n'en ont pas encore.
           </p>
           <Field label="Classe" htmlFor="bulk-classe" required>

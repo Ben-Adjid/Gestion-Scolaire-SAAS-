@@ -58,13 +58,4 @@ class ExportComptabiliteTest extends TestCase
         $this->assertStringContainsString('spreadsheetml.sheet', $res->headers->get('Content-Type'));
         $this->assertStringContainsString('Total', $this->feuille($res->getContent()));
     }
-
-    public function test_export_comptable_refuse_hors_formule_entreprise(): void
-    {
-        $etab = Etablissement::create(['nom' => 'Standard', 'plan' => 'standard', 'statut_abonnement' => 'actif']);
-        Sanctum::actingAs(User::factory()->create(['role' => 'gestionnaire', 'etablissement_id' => $etab->id]));
-
-        $this->get('/api/depenses/export')->assertForbidden();
-        $this->get('/api/comptabilite/export')->assertForbidden();
-    }
-}
+}

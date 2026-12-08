@@ -135,7 +135,7 @@ export default function EspaceParent() {
           <span className="parent-salutation">Bonjour {user?.name?.split(' ')[0]}</span>
           <h1>Suivi de la scolarité</h1>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="u-display-flex u-gap-8 u-flex-wrap-wrap">
           <Link to="/chatboard" className="btn btn--primary">Écrire à l’administration</Link>
           {lienWhatsApp(etablissement.telephone) && (
             <a className="btn btn--ghost" href={lienWhatsApp(etablissement.telephone, 'Bonjour, je suis parent d’un élève de votre établissement. ')} target="_blank" rel="noopener noreferrer">WhatsApp de l’école</a>
@@ -145,8 +145,8 @@ export default function EspaceParent() {
 
       {erreur && <Alert>{erreur}</Alert>}
 
-      <section className="card" style={{ marginBottom: 16 }}>
-        <label style={{ display: 'flex', gap: 10, alignItems: 'center', cursor: 'pointer' }}>
+      <section className="card u-margin-bottom-16">
+        <label className="u-display-flex u-gap-10 u-align-items-center u-cursor-pointer">
           <input type="checkbox" checked={recevoirRecu} disabled={enregistrementRecu} onChange={(e) => changerRecuEmail(e.target.checked)} />
           <span>
             <strong>Recevoir les reçus de paiement par e-mail</strong>

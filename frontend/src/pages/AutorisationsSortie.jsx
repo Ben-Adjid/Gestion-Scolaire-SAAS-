@@ -73,7 +73,7 @@ export default function AutorisationsSortie() {
         title="Autorisations de sortie"
         subtitle="Sorties anticipées signées par les parents. Validez, puis constatez la sortie au portail : les parents sont prévenus."
         extra={
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="u-display-flex u-gap-8">
             <Input type="date" aria-label="Jour" value={date} onChange={(e) => setDate(e.target.value)} />
             <Select aria-label="Statut" value={statut} onChange={(e) => setStatut(e.target.value)}>
               <option value="">Tous les statuts</option>

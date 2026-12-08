@@ -23,7 +23,6 @@ export default function Assistant() {
   const [sending, setSending] = useState(false)
   const scrollRef = useRef(null)
   const panneauRef = useRef(null)
-  const fabRef = useRef(null)
   const fermetureTimer = useRef(null)
 
   const fermer = useCallback(() => {
@@ -62,7 +61,7 @@ export default function Assistant() {
       if (e.key === 'Escape') fermer()
     }
     const surClicExterieur = (e) => {
-      if (panneauRef.current?.contains(e.target) || fabRef.current?.contains(e.target)) return
+      if (panneauRef.current?.contains(e.target)) return
       fermer()
     }
 
@@ -100,21 +99,9 @@ export default function Assistant() {
     }
   }
 
-  const basculer = () => (open && !fermeture ? fermer() : ouvrir())
 
   return (
     <>
-      <button
-        ref={fabRef}
-        type="button"
-        className="assistant-fab"
-        onClick={basculer}
-        aria-label={open && !fermeture ? "Fermer l'assistant" : "Ouvrir l'assistant"}
-        aria-expanded={open && !fermeture}
-      >
-        {open && !fermeture ? '✕' : ''}
-      </button>
-
       {open && (
         <div
           ref={panneauRef}

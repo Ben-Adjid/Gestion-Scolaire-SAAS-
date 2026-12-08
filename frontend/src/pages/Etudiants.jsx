@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useEtablissement } from '../context/EtablissementContext'
-import { aLaFonctionnalite } from '../utils/plans'
 import { ChampsParent, IdentifiantsParent, PARENT_VIDE, parentAEnvoyer } from '../components/CompteParent'
 import { classesApi, etudiantsApi, exportApi, telecharger } from '../api/endpoints'
 import PageHeader from '../components/PageHeader'
@@ -12,11 +11,13 @@ import Spinner from '../components/Spinner'
 import EmptyState from '../components/EmptyState'
 import Pagination from '../components/Pagination'
 import Alert from '../components/Alert'
+import DossiersIncomplets from '../components/DossiersIncomplets'
 import { useToast } from '../components/Toast'
 import { Field, Input, Select } from '../components/Field'
 import { downloadTablePdf } from '../utils/pdf'
 import { formatDate } from '../utils/format'
 import { exempleTelephone } from '../utils/pays'
+import { aLeRole } from '../utils/roles'
 
 const EMPTY_FORM = {
   matricule: '',
@@ -35,10 +36,14 @@ export default function Etudiants() {
   const toast = useToast()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const canViewSuivi = ['admin', 'proviseur', 'censeur', 'cpe'].includes(user?.role)
+  const canViewSuivi = aLeRole(user?.role, ['admin', 'proviseur', 'censeur', 'cpe'])
+  // Même règle que le serveur (EtudiantPolicy::update) : la modification des élèves est réservée à ces rôles.
+  const canEditEleve = aLeRole(user?.role, ['admin', 'censeur', 'proviseur'])
+  // Même règle que le serveur (EtudiantController : store/update) : création réservée à ces rôles.
+  const canCreateEleve = aLeRole(user?.role, ['admin', 'censeur', 'proviseur', 'secretaire'])
   const { etablissement } = useEtablissement()
-  // Compte parent : formules avec l'espace parent, agents d'inscription uniquement.
-  const gereParents = aLaFonctionnalite(user, etablissement, 'espace_parent') && ['admin', 'proviseur', 'secretaire'].includes(user?.role)
+  // Compte parent : agents d'inscription uniquement.
+  const gereParents = aLeRole(user?.role, ['admin', 'proviseur', 'secretaire'])
   const [parent, setParent] = useState(PARENT_VIDE)
   const [identifiants, setIdentifiants] = useState(null)
   const [eleveParent, setEleveParent] = useState(null)
@@ -190,7 +195,7 @@ export default function Etudiants() {
       if (err.response?.data?.code === 'doublon_potentiel') {
         setDoublons(err.response.data.doublons || [])
       } else {
-        setFormErrors(err.errors || {})
+        if (err.errors) setFormErrors(err.errors); else toast.error(err.message)
       }
     } finally {
       setSaving(false)
@@ -289,7 +294,7 @@ export default function Etudiants() {
         search={search}
         onSearch={setSearch}
         searchPlaceholder="Rechercher un élève…"
-        actionLabel="Nouvel élève"
+        actionLabel={canCreateEleve ? 'Nouvel élève' : undefined}
         onAction={openCreate}
         extra={
           <>
@@ -357,6 +362,8 @@ export default function Etudiants() {
           </>
         }
       />
+
+      {aLeRole(user?.role, ['admin', 'proviseur', 'censeur', 'secretaire']) && <DossiersIncomplets />}
 
       {error && <Alert>{error}</Alert>}
 
@@ -439,11 +446,11 @@ export default function Etudiants() {
                 >
                   Effacer la recherche et les filtres
                 </button>
-              ) : (
+              ) : canCreateEleve ? (
                 <button type="button" className="btn btn--primary" onClick={openCreate}>
                   + Nouvel élève
                 </button>
-              )
+              ) : null
             }
           />
         ) : (
@@ -494,7 +501,7 @@ export default function Etudiants() {
                       {gereParents && (
                         <button type="button" className="btn btn--ghost btn--sm" onClick={() => ouvrirCompteParent(item)}>Parent</button>
                       )}
-                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => openEdit(item)}>Modifier</button>
+                      {canEditEleve && <button type="button" className="btn btn--ghost btn--sm" onClick={() => openEdit(item)}>Modifier</button>}
                       <button
                         type="button"
                         className="btn btn--ghost btn--sm"

@@ -4,19 +4,12 @@ import Spinner from './Spinner'
 import Alert from './Alert'
 
 const ACTIONS = {
-  creation_etablissement: 'Création',
   modification_etablissement: 'Modification',
-  suspension_etablissement: 'Suspension',
-  reactivation_etablissement: 'Réactivation',
-  suppression_etablissement: 'Suppression',
-  renouvellement_abonnement: 'Renouvellement',
-  creation_groupe: 'Groupe créé',
-  rattachement_groupe: 'Rattachement',
   support_repondu: 'Réponse au support',
   annonce_plateforme: 'Annonce',
 }
 
-// Trace des actions de la plateforme : qui a fait quoi, sur quel établissement, et quand.
+// Trace des actions du super administrateur : qui a fait quoi, et quand.
 export default function JournalPlateformeCard() {
   const [page, setPage] = useState(null)
   const [numero, setNumero] = useState(1)
@@ -35,7 +28,7 @@ export default function JournalPlateformeCard() {
   const lignes = page?.data || []
 
   return (
-    <section className="card" style={{ marginBottom: 16 }}>
+    <section className="card u-margin-bottom-16">
       <div className="card-header">
         <h2>Journal de la plateforme</h2>
         <span className="muted">Actions du personnel de la plateforme</span>
@@ -71,7 +64,7 @@ export default function JournalPlateformeCard() {
           </div>
         )}
         {page && page.last_page > 1 && (
-          <div className="toolbar" style={{ marginTop: 12, justifyContent: 'flex-end' }}>
+          <div className="toolbar u-margin-top-12 u-justify-content-flex-end">
             <button type="button" className="btn btn--ghost btn--sm" disabled={numero <= 1} onClick={() => setNumero((n) => n - 1)}>
               Précédent
             </button>

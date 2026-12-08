@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { analysesApi } from '../api/endpoints'
 import { useAuth } from '../context/AuthContext'
 import { useEtablissement } from '../context/EtablissementContext'
-import { aLaFonctionnalite } from '../utils/plans'
-import { PremiumBadge } from './PlanGate'
+import { aLeRole } from '../utils/roles'
 
 const ROLES_ANALYSES = ['admin', 'proviseur', 'censeur']
 const LARGEUR = 320
@@ -31,41 +30,26 @@ function CourbeTrimestres({ points }) {
   )
 }
 
-// Carte du tableau de bord : résumé des analyses (VIP et plus), ou carte verrouillée pour les autres formules.
+// Carte du tableau de bord : résumé des analyses .
 export default function ResumeAnalyses() {
   const { user } = useAuth()
   const { etablissement } = useEtablissement()
   const [donnees, setDonnees] = useState(null)
 
-  const roleConcerne = ROLES_ANALYSES.includes(user?.role)
-  const ouvert = aLaFonctionnalite(user, etablissement, 'analyses_avancees')
-
+  const roleConcerne = aLeRole(user?.role, ROLES_ANALYSES)
   useEffect(() => {
-    if (roleConcerne && ouvert) {
+    if (roleConcerne) {
       analysesApi.index().then((res) => setDonnees(res.data)).catch(() => setDonnees(null))
     }
-  }, [roleConcerne, ouvert])
+  }, [roleConcerne])
 
   if (!roleConcerne) return null
-
-  if (!ouvert) {
-    return (
-      <section className="card resume-verrouille" style={{ marginBottom: 16 }}>
-        <div className="card-body">
-          <div>
-            <strong>Analyses avancées</strong> <PremiumBadge feature="analyses_avancees" />
-          </div>
-          <p className="muted">Moyennes par classe, courbe des performances, absences et taux de recouvrement.</p>
-        </div>
-      </section>
-    )
-  }
 
   if (!donnees) return null
 
   const { indicateurs, moyennes_par_trimestre: trimestres } = donnees
   return (
-    <section className="card" style={{ marginBottom: 16 }}>
+    <section className="card u-margin-bottom-16">
       <div className="card-header resume-entete">
         <h2>Analyses avancées</h2>
         <Link to="/analyses" className="btn btn--ghost btn--sm">Voir le détail</Link>

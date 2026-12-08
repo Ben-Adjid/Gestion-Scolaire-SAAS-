@@ -47,7 +47,7 @@ export default function MotDePasseOublie() {
           </form>
         )}
 
-        <p className="login-demo" style={{ marginTop: 16 }}>
+        <p className="login-demo u-margin-top-16">
           <Link to="/login">Retour à la connexion</Link>
         </p>
       </div>

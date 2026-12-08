@@ -224,29 +224,13 @@ class FraisScolaireController extends Controller
             ], 422);
         }
 
-        $paiement = Paiement::create([
-            'frais_scolaire_id' => $frais->id,
-            'etudiant_id' => $frais->etudiant_id,
+        $paiement = \App\Services\Encaissement::enregistrer($frais, [
             'montant' => $validated['montant'],
             'date_paiement' => $validated['date_paiement'],
-            'mode_paiement' => $validated['mode'],
-            'enregistre_par' => $request->user()->id,
-            'payeur_nom' => filled($validated['payeur_nom'] ?? null) ? trim($validated['payeur_nom']) : null,
+            'mode' => $validated['mode'],
+            'payeur_nom' => $validated['payeur_nom'] ?? null,
             'reference' => $validated['reference'] ?? null,
-            'statut' => 'completed',
-        ]);
-
-        AuditLogger::log($request->user(), 'create', 'Paiement', $paiement->id, "Paiement de {$paiement->montant} FCFA pour les frais {$frais->id}",
-            null, [
-                'frais_id' => $frais->id,
-                'etudiant_id' => $paiement->etudiant_id,
-                'montant' => (float) $paiement->montant,
-                'mode' => $paiement->mode_paiement,
-                'date' => (string) $paiement->date_paiement,
-                'reference' => $paiement->reference,
-            ]);
-
-        $this->envoyerRecu($paiement);
+        ], $request->user());
 
         return response()->json([
             'paiement' => $paiement,

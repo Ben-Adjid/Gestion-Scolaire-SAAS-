@@ -88,16 +88,7 @@ class EspaceParentTest extends TestCase
 
         $this->postJson("/api/justifications/{$demande['id']}/decision", ['decision' => 'refusee'])->assertStatus(422);
     }
-
-    public function test_parent_sans_plan_espace_parent_est_refuse(): void
-    {
-        $standard = Etablissement::create(['nom' => 'Standard', 'plan' => 'standard', 'statut_abonnement' => 'actif']);
-        $parent = User::factory()->create(['role' => 'parent', 'etablissement_id' => $standard->id]);
-
-        Sanctum::actingAs($parent);
-        $this->getJson('/api/parent/enfants')->assertForbidden();
-    }
-
+
     public function test_lien_parent_refuse_entre_etablissements(): void
     {
         $autre = Etablissement::create(['nom' => 'Autre', 'plan' => 'vip', 'statut_abonnement' => 'actif']);

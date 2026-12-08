@@ -43,7 +43,10 @@ class RendezVousController extends Controller
     /** Enseignants de la classe de l'enfant, avec les matières qu'ils enseignent. */
     public function enseignantsDeLEnfant(Request $request, Etudiant $etudiant): JsonResponse
     {
-        $this->assertEnfant($request->user(), $etudiant);
+        // Lecture seule : le super administrateur voit les enseignants de n'importe quel élève de l'école.
+        if (! $request->user()->isSuperAdmin()) {
+            $this->assertEnfant($request->user(), $etudiant);
+        }
 
         return response()->json(
             $this->enseignantsDeClasse((int) $etudiant->classe_id)

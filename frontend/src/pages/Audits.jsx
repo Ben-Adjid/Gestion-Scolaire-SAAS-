@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { auditsApi } from '../api/endpoints'
+import { useAuth } from '../context/AuthContext'
+import { aLeRole } from '../utils/roles'
+import ConnexionsSecurite from '../components/ConnexionsSecurite'
 import PageHeader from '../components/PageHeader'
 import Spinner from '../components/Spinner'
 import EmptyState from '../components/EmptyState'
@@ -77,6 +80,7 @@ function formatDate(date) {
 
 export default function Audits() {
   const toast = useToast()
+  const { user } = useAuth()
   const [items, setItems] = useState([])
   const [meta, setMeta] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -114,8 +118,8 @@ export default function Audits() {
         title="Journal d'audit"
         subtitle="Historique des actions sensibles réalisées dans l'application."
         extra={
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14 }}>
+          <div className="u-display-flex u-gap-10 u-align-items-center u-flex-wrap-wrap">
+          <label className="u-display-flex u-gap-6 u-align-items-center u-font-size-14">
             <input
               type="checkbox"
               checked={modificationsSeules}
@@ -142,6 +146,8 @@ export default function Audits() {
           </div>
         }
       />
+
+      {aLeRole(user?.role, ['admin', 'responsable_it']) && <ConnexionsSecurite />}
 
       {error && <Alert>{error}</Alert>}
 
@@ -173,7 +179,7 @@ export default function Audits() {
                       <td className="cell-strong">
                         {item.user ? item.user.name : '—'}
                         {item.user && (
-                          <span className="muted" style={{ marginLeft: 6 }}>
+                          <span className="muted u-margin-left-6">
                             ({item.user.role})
                           </span>
                         )}
@@ -185,7 +191,7 @@ export default function Audits() {
                         <span className="badge">{moduleLabel(item.module)}</span>
                       </td>
                       <td className="cell-muted">{item.description || '—'}</td>
-                      <td className="cell-muted" style={{ fontSize: 13 }}>
+                      <td className="cell-muted u-font-size-13">
                         {differences(item.valeurs_avant, item.valeurs_apres).length === 0
                           ? '—'
                           : differences(item.valeurs_avant, item.valeurs_apres).map((d) => <div key={d}>{d}</div>)}

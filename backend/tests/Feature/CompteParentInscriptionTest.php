@@ -107,15 +107,7 @@ class CompteParentInscriptionTest extends TestCase
         $this->inscrire(['nom' => 'X', 'prenom' => 'Z'], ['nom' => 'Parent', 'email' => 'nouveau@ici.test', 'telephone' => '66123456'])
             ->assertCreated()->assertJsonPath('compte_parent.statut', 'cree');
     }
-
-    public function test_formule_standard_sans_espace_parent_ignore_le_compte(): void
-    {
-        $this->etab->update(['plan' => 'standard']);
-        $this->inscrire(['nom' => 'Std', 'prenom' => 'Eleve'], ['nom' => 'Parent Std', 'email' => 'std@famille.test'])
-            ->assertCreated()->assertJsonPath('compte_parent', null);
-        $this->assertSame(0, User::where('role', 'parent')->count());
-    }
-
+
     public function test_compte_parent_pour_un_eleve_deja_inscrit_et_creation_eleve_directe(): void
     {
         $eleve = Etudiant::factory()->create(['etablissement_id' => $this->etab->id, 'classe_id' => $this->classe->id]);

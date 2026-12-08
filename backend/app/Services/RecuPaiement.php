@@ -37,8 +37,11 @@ class RecuPaiement
         $reste = max(0.0, (float) ($frais?->reste ?? 0));
         $classe = $etudiant?->classe;
 
+        // Numéro propre à l'école (attribué à l'encaissement) ; anciens paiements : ancien format.
+        $numero = $paiement->numero_recu ?: 'REC-'.$anneeRef.'-'.str_pad((string) $paiement->id, 4, '0', STR_PAD_LEFT);
+
         return [
-            'numero' => 'REC-'.$anneeRef.'-'.str_pad((string) $paiement->id, 4, '0', STR_PAD_LEFT),
+            'numero' => $numero,
             'dateHeure' => Carbon::parse($paiement->created_at ?? now())->locale('fr')->isoFormat('D MMMM YYYY [à] HH:mm'),
             'ecole' => [
                 'nom' => $identite['nom'],
@@ -47,10 +50,14 @@ class RecuPaiement
                 'pays' => $identite['pays'] ?? '',
                 'telephone' => $identite['telephone'] ?? '',
                 'email' => $identite['email'] ?? '',
-                'anneeScolaire' => $etablissement?->annee_scolaire ?? $annee,
+                // Année de l'encaissement (celle du frais), pas celle de l'école.
+                'anneeScolaire' => $annee ?: ($etablissement?->annee_scolaire ?? ''),
                 'couleur' => $identite['couleur'],
                 'teinte' => $identite['teinte'],
-                'logo' => $identite['logo'] ?? self::logoPlateforme(),
+                'logo' => $etablissement?->recu_afficher_logo === false ? null : ($identite['logo'] ?? self::logoPlateforme()),
+                'signature' => IdentiteEtablissement::signature($etablissement),
+                'rib' => $etablissement?->recu_rib ?: null,
+                'mentions' => $etablissement?->recu_mentions ?: null,
             ],
             'eleve' => [
                 'nom' => trim(($etudiant?->prenom ?? '').' '.($etudiant?->nom ?? '')) ?: '—',
@@ -58,7 +65,8 @@ class RecuPaiement
                 'classe' => trim(implode(' • ', array_filter([$classe?->nom, $classe?->niveau ? self::libelleNiveau($classe->niveau) : null]))) ?: '—',
             ],
             'frais' => [
-                'libelle' => trim(($frais?->libelle ?? 'Frais de scolarité').($annee ? " ({$annee})" : '')),
+                // L'année n'est ajoutée au libellé que si celui-ci ne la contient pas déjà.
+                'libelle' => trim(($frais?->libelle ?? 'Frais de scolarité').($annee && ! str_contains((string) $frais?->libelle, (string) $annee) ? " ({$annee})" : '')),
                 'exigible' => self::somme($frais?->montant_total ?? 0, $monnaie),
                 'totalPaye' => self::somme($frais?->montant_paye ?? 0, $monnaie),
                 'reste' => self::somme($reste, $monnaie),

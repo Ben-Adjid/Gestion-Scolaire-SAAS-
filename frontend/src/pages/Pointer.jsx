@@ -5,18 +5,31 @@ import Alert from '../components/Alert'
 import Spinner from '../components/Spinner'
 import EmptyState from '../components/EmptyState'
 import { useToast } from '../components/Toast'
-import { useAuth } from '../context/AuthContext'
 import { Field, Input, Select } from '../components/Field'
 
+// Rafraîchit l'état des fenêtres de pointage : un pointage s'ouvre sans recharger la page.
+const INTERVALLE_MS = 60000
+
+const LIBELLES = {
+  debut: { titre: 'Début du cours', pointe: 'Pointer le début' },
+  fin: { titre: 'Fin du cours', pointe: 'Pointer la fin' },
+}
+
+function badgeStatut(type, pointage) {
+  const retard = pointage.statut === 'retard'
+  if (type === 'fin') return retard ? 'Fin pointée en retard' : 'Fin pointée à l’heure'
+  return retard ? 'Pointé en retard' : 'Pointé à l’heure'
+}
+
 export default function Pointer() {
-  const { user } = useAuth()
   const toast = useToast()
   const [cours, setCours] = useState([])
   const [code, setCode] = useState(null)
   const [maintenant, setMaintenant] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [pointingId, setPointingId] = useState(null)
+  const [pointingKey, setPointingKey] = useState(null)
+  const [codeSaisi, setCodeSaisi] = useState('')
 
   const [signalType, setSignalType] = useState('absence')
   const [signalMotif, setSignalMotif] = useState('')
@@ -36,7 +49,6 @@ export default function Pointer() {
     })
 
   const fetchCours = useCallback(async () => {
-    setLoading(true)
     setError(null)
     try {
       const res = await pointagesApi.aujourdhui()
@@ -52,14 +64,23 @@ export default function Pointer() {
 
   useEffect(() => {
     fetchCours()
+    const timer = setInterval(fetchCours, INTERVALLE_MS)
+    return () => clearInterval(timer)
   }, [fetchCours])
 
-  const pointer = async (cours) => {
-    setPointingId(cours.emploi_du_temps_id)
+  const pointer = async (c, type) => {
+    if (!codeSaisi.trim()) {
+      toast.error('Saisissez votre code de pointage.')
+      return
+    }
+    const key = `${c.emploi_du_temps_id}-${type}`
+    setPointingKey(key)
     try {
       const pos = await getPosition()
       const res = await pointagesApi.store({
-        emploi_du_temps_id: cours.emploi_du_temps_id,
+        emploi_du_temps_id: c.emploi_du_temps_id,
+        type,
+        code: codeSaisi.trim(),
         ...(pos || {}),
       })
       toast.success(res.data.message)
@@ -67,7 +88,7 @@ export default function Pointer() {
     } catch (err) {
       toast.error(err.message)
     } finally {
-      setPointingId(null)
+      setPointingKey(null)
     }
   }
 
@@ -91,6 +112,39 @@ export default function Pointer() {
 
   const now = new Date()
 
+  // Un créneau pointable (début ou fin) : bouton, ou message d'attente / de fenêtre fermée.
+  const actionPointage = (c, type) => {
+    const p = c[type]
+    const key = `${c.emploi_du_temps_id}-${type}`
+
+    if (p.etat === 'pointe') {
+      return (
+        <span className={`badge ${p.pointage.statut === 'retard' ? 'badge--amber' : 'badge--success'}`}>
+          {badgeStatut(type, p.pointage)} • {p.pointage.heure}
+        </span>
+      )
+    }
+    if (p.etat === 'ouvert') {
+      return (
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={() => pointer(c, type)}
+          disabled={pointingKey === key || !codeSaisi.trim()}
+        >
+          {pointingKey === key ? 'Pointage…' : LIBELLES[type].pointe}
+        </button>
+      )
+    }
+    if (p.etat === 'bloque') {
+      return <span className="muted">Pointez d’abord le début du cours</span>
+    }
+    if (p.etat === 'a_venir') {
+      return <span className="muted">Ouvert à partir de {p.ouverture}</span>
+    }
+    return <span className="badge badge--danger">Non pointé (fenêtre fermée à {p.fermeture})</span>
+  }
+
   return (
     <div>
       <PageHeader
@@ -100,70 +154,80 @@ export default function Pointer() {
 
       {error && <Alert>{error}</Alert>}
 
-      {code && (
-        <div className="info-panel" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span>Votre code de pointage :</span>
-          <span className="badge badge--neutral" style={{ fontSize: 16, fontWeight: 700 }}>
-            {code}
-          </span>
+      <div className="card u-max-width-560 u-margin-bottom-16">
+        <div className="card-header">
+          <h2>Votre pointage</h2>
         </div>
-      )}
+        <div className="card-body">
+          {code && (
+            <p className="u-margin-bottom-12">
+              Votre code de pointage : <span className="badge badge--neutral u-font-size-16 u-font-weight-700">{code}</span>
+            </p>
+          )}
+          <Field label="Code de pointage" htmlFor="pointage-code" required hint="Saisissez le code ci-dessus avant chaque pointage.">
+            <Input
+              id="pointage-code"
+              value={codeSaisi}
+              onChange={(e) => setCodeSaisi(e.target.value)}
+              autoComplete="off"
+              placeholder="Ex : P-AB12CD"
+            />
+          </Field>
+          {maintenant && (
+            <p className="field-hint u-margin-top-8">
+              Heure actuelle (serveur) : <strong>{maintenant}</strong>
+            </p>
+          )}
+        </div>
+      </div>
 
-      <div className="info-panel" style={{ marginBottom: 16 }}>
+      <div className="info-panel u-margin-bottom-16">
         <strong>Comment pointer ?</strong>
-        <ol style={{ margin: '8px 0 0 18px', lineHeight: 1.6 }}>
-          <li>Repérez votre cours ci-dessous.</li>
-          <li>Le bouton <strong>Pointer</strong> apparaît 15 minutes avant le début du cours et jusqu'à 15 minutes après.</li>
-          <li>Cliquez sur le bouton, puis autorisez la localisation si le navigateur la demande.</li>
+        <ol className="u-margin-8px-0-0-18px u-line-height-1-6">
+          <li>Repérez votre cours ci-dessous : matière, classe et horaire prévu.</li>
+          <li>Pointez le <strong>début</strong> du cours dans les 15 minutes autour de l’heure de début.</li>
+          <li>Pointez la <strong>fin</strong> du cours dans les 15 minutes autour de l’heure de fin.</li>
+          <li>Autorisez la localisation si le navigateur la demande.</li>
         </ol>
-        {maintenant && (
-          <p className="field-hint" style={{ marginTop: 8 }}>
-            Heure actuelle (serveur) : <strong>{maintenant}</strong>
-          </p>
-        )}
       </div>
 
       <div className="card">
+        <div className="card-header">
+          <h2>Mes cours d’aujourd’hui</h2>
+        </div>
         <div className="card-body">
+          {!loading && cours.some((c) => c.fin?.pointable && !c.fin?.pointage) && (
+            <div className="alert alert--warning" role="status">
+              <span className="alert-text">
+                Un cours est terminé : pensez à pointer sa <strong>fin</strong> (la fenêtre est ouverte autour de l’heure de fin).
+              </span>
+            </div>
+          )}
           {loading ? (
             <div className="page-loader"><Spinner /></div>
           ) : cours.length === 0 ? (
             <EmptyState
-              title="Aucun cours aujourd'hui"
-              description="Votre emploi du temps ne contient aucun cours pour aujourd'hui. Si c'est une erreur, demandez à l'administration de vérifier votre emploi du temps."
+              title="Aucun cours aujourd’hui"
+              description="Votre emploi du temps ne contient aucun cours pour aujourd’hui. Si c’est une erreur, demandez à l’administration de vérifier votre emploi du temps."
             />
           ) : (
             <div className="pointer-list">
               {cours.map((c) => (
-                <div key={c.emploi_du_temps_id} className={`pointer-course ${c.etat === 'pointe' ? 'pointer-course--done' : ''}`}>
+                <div key={c.emploi_du_temps_id} className="pointer-course">
                   <div className="pointer-course-info">
                     <strong>{c.matiere}</strong>
-                    <span className="muted">
-                      {c.classe} — {c.heure_debut} à {c.heure_fin}
-                    </span>
+                    <span>Classe : <strong>{c.classe}</strong></span>
+                    <span className="muted">Horaire prévu : {c.heure_debut} → {c.heure_fin}</span>
                   </div>
                   <div className="pointer-course-action">
-                    {c.etat === 'pointe' && (
-                      <span className={`badge ${c.pointage.statut === 'retard' ? 'badge--amber' : 'badge--success'}`}>
-                        {c.pointage.statut === 'retard' ? 'Pointé en retard' : 'Pointé à l\'heure'} • {c.pointage.heure}
-                      </span>
-                    )}
-                    {c.etat === 'ouvert' && (
-                      <button
-                        type="button"
-                        className="btn btn--primary"
-                        onClick={() => pointer(c)}
-                        disabled={pointingId === c.emploi_du_temps_id}
-                      >
-                        {pointingId === c.emploi_du_temps_id ? 'Pointage…' : 'Pointer maintenant'}
-                      </button>
-                    )}
-                    {c.etat === 'a_venir' && (
-                      <span className="muted">Pointage ouvert à partir de {c.ouverture}</span>
-                    )}
-                    {c.etat === 'manque' && (
-                      <span className="badge badge--danger">Non pointé (fenêtre fermée à {c.fermeture})</span>
-                    )}
+                    <div className="u-display-flex u-align-items-center u-gap-12 u-margin-bottom-8">
+                      <span className="u-min-width-120">{LIBELLES.debut.titre} ({c.debut.heure_prevue})</span>
+                      {actionPointage(c, 'debut')}
+                    </div>
+                    <div className="u-display-flex u-align-items-center u-gap-12">
+                      <span className="u-min-width-120">{LIBELLES.fin.titre} ({c.fin.heure_prevue})</span>
+                      {actionPointage(c, 'fin')}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -172,13 +236,13 @@ export default function Pointer() {
         </div>
       </div>
 
-      <div className="card" style={{ maxWidth: 560, marginTop: 20 }}>
+      <div className="card u-max-width-560 u-margin-top-20">
         <div className="card-header">
           <h2>Je ne peux pas venir</h2>
         </div>
         <div className="card-body">
-          <p className="field-hint" style={{ marginBottom: 14 }}>
-            Signalez votre absence ou votre retard à l'administration.
+          <p className="field-hint u-margin-bottom-14">
+            Signalez votre absence ou votre retard à l’administration.
           </p>
           <form onSubmit={signaler} noValidate>
             <Field label="Type" htmlFor="signal-type" required>

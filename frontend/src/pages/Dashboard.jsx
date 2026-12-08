@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { alertesApi, dashboardApi } from '../api/endpoints'
 import Spinner from '../components/Spinner'
@@ -8,11 +8,10 @@ import ComptabiliteExecutive from '../components/ComptabiliteExecutive'
 import PresenceDuJour from '../components/PresenceDuJour'
 import FilResume from '../components/FilResume'
 import ATraiterCard from '../components/ATraiterCard'
-import PlateformeDashboard from '../components/PlateformeDashboard'
 import { useAuth } from '../context/AuthContext'
 import { useEtablissement } from '../context/EtablissementContext'
 import { mentionColor } from '../utils/format'
-import { aLaFonctionnalite } from '../utils/plans'
+import { aLeRole } from '../utils/roles'
 
 const TOUS_SAUF_IT = ['admin', 'proviseur', 'censeur', 'cpe', 'surveillant', 'enseignant', 'secretaire', 'gestionnaire', 'agent_comptable']
 
@@ -29,8 +28,10 @@ const PEUT_VOIR_INSCRIPTIONS = ['admin', 'proviseur', 'secretaire']
 
 const ACTIONS_PAR_ROLE = {
   super_admin: [
-    { to: '/utilisateurs', label: 'Utilisateurs', principal: true },
+    { to: '/etudiants', label: 'Nouvel élève', principal: true },
+    { to: '/utilisateurs', label: 'Utilisateurs' },
     { to: '/parametres', label: 'Paramètres' },
+    { to: '/bulletins', label: 'Bulletins' },
   ],
   admin: [
     { to: '/etudiants', label: 'Nouvel élève', principal: true },
@@ -82,7 +83,7 @@ const ACTIONS_PAR_ROLE = {
 }
 
 const SOUS_TITRE_PAR_ROLE = {
-  super_admin: 'Vue plateforme',
+  super_admin: 'Accès complet à l’établissement',
   admin: 'Vue de l’établissement',
   proviseur: 'Vue de l’établissement',
   censeur: 'Résultats et discipline',
@@ -105,8 +106,7 @@ export default function Dashboard() {
   const [alertesErreur, setAlertesErreur] = useState(null)
 
   // Les alertes sont des données scolaires : la plateforme (super admin) ne les consulte pas.
-  const peutVoirAlertes = ['admin', 'proviseur', 'censeur', 'cpe'].includes(user?.role)
-    && aLaFonctionnalite(user, etablissement, 'alertes')
+  const peutVoirAlertes = aLeRole(user?.role, ['admin', 'proviseur', 'censeur', 'cpe'])
 
   const chargerAlertes = () => {
     alertesApi
@@ -128,18 +128,12 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
-    // Le super admin n'a pas d'établissement : il a sa propre vue plateforme.
-    if (user?.role === 'super_admin') return
     dashboardApi
       .index()
       .then((res) => setData(res.data))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
   }, [user?.role])
-
-  if (user?.role === 'super_admin') {
-    return <PlateformeDashboard />
-  }
 
   if (loading) {
     return (
@@ -167,7 +161,7 @@ export default function Dashboard() {
 
   const role = user?.role || 'admin'
   const actions = ACTIONS_PAR_ROLE[role] || ACTIONS_PAR_ROLE.admin
-  const indicateurs = INDICATEURS.filter((i) => role === 'super_admin' || i.roles.includes(role))
+  const indicateurs = INDICATEURS.filter((i) => aLeRole(role, i.roles))
   const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
@@ -198,14 +192,14 @@ export default function Dashboard() {
         </section>
       )}
 
-      {['admin', 'proviseur', 'censeur', 'cpe'].includes(user?.role) && <ATraiterCard />}
+      {aLeRole(user?.role, ['admin', 'proviseur', 'censeur', 'cpe']) && <ATraiterCard />}
       <PresenceDuJour />
       <FilResume />
       <ComptabiliteExecutive />
       <ResumeAnalyses />
 
       {peutVoirAlertes && (
-        <section className="card" style={{ marginBottom: 16 }}>
+        <section className="card u-margin-bottom-16">
           <div className="card-header">
             <h2>Alertes à vérifier</h2>
           </div>
@@ -240,7 +234,7 @@ export default function Dashboard() {
         <section className="card">
           <div className="card-header">
             <h2>Meilleurs élèves</h2>
-            {(role === 'super_admin' || PEUT_VOIR_PALMARES.includes(role)) && (
+            {aLeRole(role, PEUT_VOIR_PALMARES) && (
               <Link to="/palmares" className="card-link">Palmarès</Link>
             )}
           </div>
@@ -333,7 +327,7 @@ export default function Dashboard() {
         <section className="card">
           <div className="card-header">
             <h2>Derniers élèves inscrits</h2>
-            {(role === 'super_admin' || PEUT_VOIR_INSCRIPTIONS.includes(role)) && (
+            {aLeRole(role, PEUT_VOIR_INSCRIPTIONS) && (
               <Link to="/inscriptions" className="card-link">Inscriptions</Link>
             )}
           </div>

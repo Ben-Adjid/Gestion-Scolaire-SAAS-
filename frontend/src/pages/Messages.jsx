@@ -172,13 +172,13 @@ export default function Messages() {
                     <div className="message-item-head">
                       <span className={`badge ${typeBadge(m.type)}`}>{TYPE_LABELS[m.type] || m.type}</span>
                       <strong>{m.titre}</strong>
-                      <span className="muted" style={{ marginLeft: 'auto' }}>
+                      <span className="muted u-margin-left-auto">
                         {m.expediteur?.name || '—'} • {formatDate(m.created_at)}
                       </span>
                     </div>
                     {openId === m.id && (
                       <div className="message-item-body">
-                        <p style={{ whiteSpace: 'pre-wrap' }}>{m.contenu}</p>
+                        <p className="u-white-space-pre-wrap">{m.contenu}</p>
                         {m.fichier_nom && (
                           <button
                             type="button"
